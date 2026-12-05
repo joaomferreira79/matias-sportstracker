@@ -31,3 +31,15 @@ describe('opponentPreview', () => {
     expect(opponentPreview({ homeTeam: 'Farense', awayTeam: 'Benfica' }, games, [], 'Benfica')).toBeNull();
   });
 });
+
+import { regionOf } from '../src/utils/region';
+
+describe('regionOf', () => {
+  it('Madeira e Açores são Portugal; Abu Dhabi e Madrid não', () => {
+    expect(regionOf(38.75269, -9.18469)).toBe('continente');
+    expect(regionOf(32.67062, -16.88356)).toBe('madeira');
+    expect(regionOf(37.74, -25.67)).toBe('acores');
+    expect(regionOf(24.4672, 54.6031)).toBe('fora');
+    expect(regionOf(40.45, -3.69)).toBe('fora');
+  });
+});

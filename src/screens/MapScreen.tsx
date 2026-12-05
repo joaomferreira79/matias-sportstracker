@@ -18,6 +18,7 @@ import { Icon } from '../components/Icon';
 import { TAB_BAR_HEIGHT } from '../components/Screen';
 import { useGo } from '../navigation';
 import { brandMark } from '../components/Brand';
+import { regionOf, type Region } from '../utils/region';
 
 const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/positron';
 const STYLE_DARK = 'https://tiles.openfreemap.org/styles/dark';
@@ -45,14 +46,8 @@ export function groupSpots(events: SportEvent[]): Spot[] {
   return [...m.values()];
 }
 
-// Portugal: continente + ilhas. Tudo o resto conta como "Fora de Portugal".
+// Portugal = continente + Madeira + Açores. Tudo o resto é "Fora de Portugal".
 const PT_MAINLAND: [[number, number], [number, number]] = [[-9.6, 36.9], [-6.1, 42.2]];
-const PT_BOXES: [number, number, number, number][] = [
-  [-9.7, 36.8, -6.0, 42.3],
-  [-17.4, 32.3, -16.1, 33.2],
-  [-31.6, 36.8, -24.7, 40.0],
-];
-export const inPortugal = (lat: number, lon: number) => PT_BOXES.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n);
 
 /** Etiquetas em português/latim (sem cirílico/árabe): name:pt → name:latin → name. */
 const LABEL_EXPR = ['coalesce', ['get', 'name:pt'], ['get', 'name:latin'], ['get', 'name']];
@@ -143,10 +138,13 @@ export default function MapScreen() {
 
   const spots = useMemo(() => groupSpots(selected), [selected]);
   const pins = useMemo(() => pinsFor(spots), [spots]);
-  const ptSpots = useMemo(() => spots.filter((s) => inPortugal(s.lat, s.lon)), [spots]);
-  const abroad = useMemo(() => spots.filter((s) => !inPortugal(s.lat, s.lon)), [spots]);
-  const abroadCount = abroad.reduce((n, s) => n + s.events.length, 0);
-  const [viewAbroad, setViewAbroad] = useState(false);
+  const byRegion = useMemo(() => {
+    const r: Record<Region, Spot[]> = { continente: [], madeira: [], acores: [], fora: [] };
+    spots.forEach((s) => r[regionOf(s.lat, s.lon)].push(s));
+    return r;
+  }, [spots]);
+  const countOf = (list: Spot[]) => list.reduce((n, s) => n + s.events.length, 0);
+  const [region, setRegion] = useState<Region>('continente');
   const noLoc = useMemo(() => selected.filter((e) => !hasCoords(e)), [selected]);
   const spotsKey = spots.map((s) => `${s.key}:${s.events.map((e) => e.id).join('|')}`).join(';');
   const isSel = (e: SportEvent) => !!p.selectedEventId && (e.id === p.selectedEventId || e.parentId === p.selectedEventId);
@@ -223,7 +221,7 @@ export default function MapScreen() {
     if (!ready || !map || !p.selectedEventId) return;
     const s = spots.find((x) => x.events.some(isSel));
     if (!s) return;
-    setViewAbroad(!inPortugal(s.lat, s.lon));
+    setRegion(regionOf(s.lat, s.lon));
     map.easeTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 9), duration: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, p.selectedEventId]);
@@ -246,14 +244,19 @@ export default function MapScreen() {
     map.fitBounds(b, { padding: { top: 60, left: 50, right: 50, bottom: 60 }, maxZoom: 12, duration });
   };
   const fit = (animate = true) => {
-    setViewAbroad(false);
-    fitTo(ptSpots, animate);
+    setRegion('continente');
+    fitTo(byRegion.continente, animate);
   };
-  const toggleAbroad = () => {
-    if (viewAbroad) return fit(true);
-    setViewAbroad(true);
-    fitTo(abroad, true);
+  const goRegion = (r: Region) => {
+    if (r === region) return fit(true);
+    setRegion(r);
+    fitTo(byRegion[r], true);
   };
+  const regionChips: { r: Region; label: string }[] = [
+    { r: 'madeira', label: 'Madeira' },
+    { r: 'acores', label: 'Açores' },
+    { r: 'fora', label: 'Fora de Portugal' },
+  ];
 
   const openGroups = openSpot ? groupByDay(openSpot.events, tz) : [];
   const bottomPad = insets.bottom + TAB_BAR_HEIGHT;
@@ -292,12 +295,24 @@ export default function MapScreen() {
 
         <View style={[ms.ctrls, { bottom: bottomPad + SPACE.md }]}>
           <View style={{ gap: SPACE.sm, alignItems: 'flex-start', flexShrink: 1 }}>
-            {abroadCount ? (
-              <Pressable onPress={toggleAbroad} style={[ms.chip, ms.chipStrong]} accessibilityRole="button">
-                <Icon name={viewAbroad ? 'locate' : 'map'} size={14} color="#FFFFFF" />
-                <Text style={[ms.chipText, { color: '#FFFFFF' }]}>{viewAbroad ? 'Voltar a Portugal' : `Fora de Portugal · ${abroadCount}`}</Text>
-              </Pressable>
-            ) : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm }}>
+              {region !== 'continente' ? (
+                <Pressable onPress={() => fit(true)} style={[ms.chip, ms.chipStrong]} accessibilityRole="button">
+                  <Icon name="locate" size={14} color="#FFFFFF" />
+                  <Text style={[ms.chipText, { color: '#FFFFFF' }]}>Continente</Text>
+                </Pressable>
+              ) : null}
+              {regionChips
+                .filter(({ r }) => r !== region && byRegion[r].length)
+                .map(({ r, label }) => (
+                  <Pressable key={r} onPress={() => goRegion(r)} style={[ms.chip, r === 'fora' && ms.chipStrong]} accessibilityRole="button">
+                    <Icon name="map" size={14} color={r === 'fora' ? '#FFFFFF' : MUTED} />
+                    <Text style={[ms.chipText, r === 'fora' && { color: '#FFFFFF' }]}>
+                      {label} · {countOf(byRegion[r])}
+                    </Text>
+                  </Pressable>
+                ))}
+            </View>
             {noLoc.length ? (
               <Pressable onPress={() => setShowNoLoc(true)} style={ms.chip} accessibilityRole="button">
                 <Icon name="alert" size={14} color={MUTED} />
