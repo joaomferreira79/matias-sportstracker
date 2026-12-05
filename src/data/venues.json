@@ -1,0 +1,601 @@
+{
+  "generatedAt": "2026-12-05T11:56:24.804Z",
+  "attribution": "© OpenStreetMap contributors (Nominatim)",
+  "venues": {
+    "estadio-da-luz": {
+      "name": "Estádio da Luz",
+      "lat": 38.75269,
+      "lon": -9.18469,
+      "osm": "Estádio da Luz, Avenida Lusíada, São Domingos de Benfica, Lisboa, 1500-065, Portugal",
+      "query": "Estádio da Luz, Lisboa",
+      "source": "nominatim",
+      "senior": [
+        "Benfica",
+        "SL Benfica"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio da Luz",
+        "Estadio da Luz",
+        "Estádio do Sport Lisboa e Benfica"
+      ]
+    },
+    "benfica-campus": {
+      "name": "Benfica Campus",
+      "lat": 38.6408,
+      "lon": -9.09066,
+      "osm": "Sport Lisboa e Benfica - Caixa Futebol Campus, Rua Engenheiro Viana Batista, Quinta da Trindade, Seixal, Setúbal, 2840-504, Portugal",
+      "query": "Benfica Campus, Seixal",
+      "source": "nominatim",
+      "senior": [],
+      "youth": [
+        "Benfica",
+        "SL Benfica"
+      ],
+      "names": [
+        "Benfica Campus",
+        "Benfica Campus - Campo n.º 1",
+        "Benfica Campus - Campo n.º 2",
+        "Caixa Futebol Campus"
+      ]
+    },
+    "alvalade": {
+      "name": "Estádio José Alvalade",
+      "lat": 38.7612,
+      "lon": -9.16078,
+      "osm": "Estádio José Alvalade, Rua Professor Fernando da Fonseca, Lumiar, Lisboa, 1501-806, Portugal",
+      "query": "Estádio José Alvalade, Lisboa",
+      "source": "nominatim",
+      "senior": [
+        "Sporting Portugal",
+        "Sporting",
+        "Sporting CP"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio José Alvalade",
+        "Estádio de Alvalade"
+      ]
+    },
+    "academia-sporting": {
+      "name": "Estádio Aurélio Pereira",
+      "lat": 38.72957,
+      "lon": -8.84888,
+      "osm": "Estádio Aurélio Pereira, EN 4, Alcochete, Setúbal, Portugal",
+      "query": "Estádio Aurélio Pereira, Alcochete",
+      "source": "nominatim",
+      "senior": [],
+      "youth": [
+        "Sporting",
+        "Sporting CP"
+      ],
+      "names": [
+        "Estádio Aurélio Pereira",
+        "Academia Sporting",
+        "Academia Cristiano Ronaldo"
+      ]
+    },
+    "dragao": {
+      "name": "Estádio do Dragão",
+      "lat": 41.16182,
+      "lon": -8.58375,
+      "osm": "Estádio do Dragão, Via Futebol Clube do Porto, Corujeira, Campanhã, Porto, 4350-415, Portugal",
+      "query": "Estádio do Dragão, Porto",
+      "source": "nominatim",
+      "senior": [
+        "FC Porto",
+        "Porto"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio do Dragão"
+      ]
+    },
+    "arouca": {
+      "name": "Estádio Municipal de Arouca",
+      "lat": 40.93229,
+      "lon": -8.25043,
+      "osm": "Estádio Municipal de Arouca, Avenida da Liberdade, Crasto, Arouca e Burgo, Arouca, Aveiro, 4540-134, Portugal",
+      "query": "Estádio Municipal de Arouca",
+      "source": "nominatim",
+      "senior": [
+        "FC Arouca",
+        "Arouca"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio Municipal de Arouca"
+      ]
+    },
+    "fontelo": {
+      "name": "Estádio do Fontelo",
+      "lat": 40.65954,
+      "lon": -7.90045,
+      "osm": "Estádio Municipal do Fontelo, Rua Anacleto Pinto, Urbanização do Fontelo, Viseu, 3500-021, Portugal",
+      "query": "Estádio do Fontelo, Viseu",
+      "source": "nominatim",
+      "senior": [
+        "Academico Viseu",
+        "Académico de Viseu",
+        "Académico Viseu"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio do Fontelo"
+      ]
+    },
+    "estoril": {
+      "name": "Estádio António Coimbra da Mota",
+      "lat": 38.71586,
+      "lon": -9.40641,
+      "osm": "Estádio António Coimbra da Mota, Rua de São Nicolau, Bairro Fausto de Figueiredo, Cascais e Estoril, Cascais, Lisboa, 2765-131, Portugal",
+      "query": "Estádio António Coimbra da Mota",
+      "source": "nominatim",
+      "senior": [
+        "Estoril",
+        "Estoril Praia"
+      ],
+      "youth": [
+        "Estoril",
+        "Estoril Praia"
+      ],
+      "names": [
+        "Estádio António Coimbra da Mota"
+      ]
+    },
+    "maritimo": {
+      "name": "Estádio do Marítimo",
+      "lat": 32.64557,
+      "lon": -16.92839,
+      "osm": "Estádio do Marítimo, Rua Doutor Pita, Quinta da Fé, Nazaré, São Martinho, Funchal, Madeira, 9000-166, Portugal",
+      "query": "Estádio do Marítimo, Funchal",
+      "source": "nominatim",
+      "senior": [
+        "Maritimo",
+        "Marítimo",
+        "CS Marítimo"
+      ],
+      "youth": [
+        "Maritimo",
+        "Marítimo"
+      ],
+      "names": [
+        "Estádio do Marítimo",
+        "Estádio dos Barreiros"
+      ]
+    },
+    "barcelos": {
+      "name": "Estádio Cidade de Barcelos",
+      "lat": 41.5511,
+      "lon": -8.62309,
+      "osm": "Estádio Cidade de Barcelos, Rua da Lobata, Vila Boa, Barcelos, Braga, 4750-777, Portugal",
+      "query": "Estádio Cidade de Barcelos",
+      "source": "nominatim",
+      "senior": [
+        "Gil Vicente"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio Cidade de Barcelos"
+      ]
+    },
+    "guimaraes": {
+      "name": "Estádio D. Afonso Henriques",
+      "lat": 41.44585,
+      "lon": -8.30099,
+      "osm": "Estádio D. Afonso Henriques, Rua Doutor José Pinto Rodrigues, Oliveira, São Paio e São Sebastião, Guimarães, Braga, 4810-550, Portugal",
+      "query": "Estádio D. Afonso Henriques, Guimarães",
+      "source": "nominatim",
+      "senior": [
+        "Vitoria Guimaraes",
+        "Vitória Guimarães",
+        "Vitória SC"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio D. Afonso Henriques"
+      ]
+    },
+    "sao-miguel": {
+      "name": "Estádio de São Miguel",
+      "lat": 37.76386,
+      "lon": -25.62259,
+      "osm": "Estádio de São Miguel, Estrada Regional da Ribeira Grande, Rosto do Cão (São Roque), Ponta Delgada, Açores, 9500-719, Portugal",
+      "query": "Estádio de São Miguel, Ponta Delgada",
+      "source": "nominatim",
+      "senior": [
+        "Santa Clara",
+        "CD Santa Clara"
+      ],
+      "youth": [
+        "Santa Clara"
+      ],
+      "names": [
+        "Estádio de São Miguel"
+      ]
+    },
+    "alverca": {
+      "name": "Complexo Desportivo do FC Alverca",
+      "lat": 38.89779,
+      "lon": -9.03523,
+      "osm": "Estádio do FC Alverca, Rua dos Fundadores do Futebol Clube de Alverca, Bom Sucesso, Alverca do Ribatejo, Alverca do Ribatejo e Sobralinho, Vila Franca de Xira, Lisboa, 2615-097, Portugal",
+      "query": "Estádio do Futebol Clube de Alverca",
+      "source": "nominatim",
+      "senior": [
+        "Alverca",
+        "FC Alverca"
+      ],
+      "youth": [
+        "FC Alverca",
+        "Alverca"
+      ],
+      "names": [
+        "Complexo Desportivo do FC Alverca"
+      ]
+    },
+    "estrela": {
+      "name": "Estádio José Gomes",
+      "lat": 38.75216,
+      "lon": -9.228,
+      "osm": "Estádio José Gomes, Avenida Doutor José Pontes, Reboleira, Venteira, São Brás, Amadora, Lisboa, 2720-454, Portugal",
+      "query": "Estádio José Gomes, Amadora",
+      "source": "nominatim",
+      "senior": [
+        "Estrela",
+        "Estrela da Amadora",
+        "CF Estrela da Amadora"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio José Gomes"
+      ]
+    },
+    "famalicao": {
+      "name": "Estádio Municipal 22 de Junho",
+      "lat": 41.40125,
+      "lon": -8.52244,
+      "osm": "Estádio Municipal 22 de Junho, Rua de São Julião, Bargos, Calendário, Vila Nova de Famalicão e Calendário, Vila Nova de Famalicão, Braga, 4760-384, Portugal",
+      "query": "Estádio Municipal 22 de Junho, Vila Nova de Famalicão",
+      "source": "nominatim",
+      "senior": [
+        "FC Famalicão",
+        "Famalicão"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio Municipal 22 de Junho"
+      ]
+    },
+    "choupana": {
+      "name": "Estádio da Madeira",
+      "lat": 32.67062,
+      "lon": -16.88356,
+      "osm": "Estádio da Madeira, Alameda Engenheiro Rui Alves, Choupana, Boa Nova, Santa Maria Maior, Funchal, Madeira, 9060-041, Portugal",
+      "query": "Estádio da Madeira, Funchal",
+      "source": "nominatim",
+      "senior": [
+        "CD Nacional",
+        "Nacional"
+      ],
+      "youth": [
+        "Nacional",
+        "CD Nacional"
+      ],
+      "names": [
+        "Estádio da Madeira",
+        "Estádio da Choupana"
+      ]
+    },
+    "braga": {
+      "name": "Estádio Municipal de Braga",
+      "lat": 41.5625,
+      "lon": -8.42987,
+      "osm": "Estádio Municipal de Braga, Rua do Bairro Nossa Senhora do Monte, Braga (São Vicente), Real, Braga, 4700-087, Portugal",
+      "query": "Estádio Municipal de Braga",
+      "source": "nominatim",
+      "senior": [
+        "Sporting Braga",
+        "SC Braga",
+        "Braga"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio Municipal de Braga"
+      ]
+    },
+    "tondela": {
+      "name": "Estádio João Cardoso",
+      "lat": 40.512,
+      "lon": -8.08279,
+      "osm": "Complexo Desportivo Estádio João Cardoso, Rua Doutor Eurico José Gouveia, Carvalhal, Tondela e Nandufe, Tondela, Viseu, 3460-582, Portugal",
+      "query": "Estádio João Cardoso, Tondela",
+      "source": "nominatim",
+      "senior": [
+        "CD Tondela",
+        "Tondela"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio João Cardoso"
+      ]
+    },
+    "rio-ave": {
+      "name": "Estádio do Rio Ave FC",
+      "lat": 41.36275,
+      "lon": -8.74015,
+      "osm": "Estádio do Rio Ave Futebol Clube, Rua Dona Maria Paes Ribeiro, Lapa, Alto da Pega, Vila do Conde, Porto, 4480-757, Portugal",
+      "query": "Estádio do Rio Ave Futebol Clube, Vila do Conde",
+      "source": "nominatim",
+      "senior": [
+        "Rio Ave"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio do Rio Ave FC",
+        "Estádio dos Arcos"
+      ]
+    },
+    "pina-manique": {
+      "name": "Estádio Pina Manique",
+      "lat": 38.73721,
+      "lon": -9.20376,
+      "osm": "Estádio Pina Manique, Rua Rainha Dona Brites, Alto da Boavista, Benfica, Lisboa, 1500-524, Portugal",
+      "query": "Estádio Pina Manique, Lisboa",
+      "source": "nominatim",
+      "senior": [],
+      "youth": [
+        "Casa Pia AC",
+        "Casa Pia"
+      ],
+      "names": [
+        "Estádio Pina Manique"
+      ]
+    },
+    "moreirense": {
+      "name": "Estádio Comendador Joaquim de Almeida Freitas",
+      "lat": 41.37803,
+      "lon": -8.355,
+      "osm": "Estádio Comendador Joaquim de Almeida Freitas, Avenida da Liberdade, Parque Industrial Cruzeiro, Ponte, Moreira de Cónegos, Guimarães, Braga, 4815-270, Portugal",
+      "query": "Estádio Comendador Joaquim de Almeida Freitas",
+      "source": "nominatim",
+      "senior": [
+        "Moreirense"
+      ],
+      "youth": [],
+      "names": [
+        "Estádio Comendador Joaquim de Almeida Freitas"
+      ]
+    },
+    "carlos-salema": {
+      "name": "Estádio Engenheiro Carlos Salema",
+      "lat": 38.7433,
+      "lon": -9.10984,
+      "osm": "Estádio Engenheiro Carlos Salema, Rua Padre António Ferreira, Bairro dos Alfinetes, Marvila, Lisboa, 1950-363, Portugal",
+      "query": "Estádio Engenheiro Carlos Salema, Lisboa",
+      "source": "nominatim",
+      "senior": [],
+      "youth": [
+        "Oriental"
+      ],
+      "names": [
+        "Estádio Engenheiro Carlos Salema"
+      ]
+    },
+    "mafra": {
+      "name": "Estádio Municipal de Mafra",
+      "lat": 38.9408,
+      "lon": -9.3416,
+      "osm": "Estádio Municipal de Mafra, Praceta do Parque, Quinta de Santa Bárbara, Mafra, Lisboa, 2640-486, Portugal",
+      "query": "Estádio Municipal de Mafra",
+      "source": "nominatim",
+      "senior": [],
+      "youth": [
+        "CD Mafra",
+        "Mafra"
+      ],
+      "names": [
+        "Estádio Municipal de Mafra"
+      ]
+    },
+    "manuel-marques": {
+      "name": "Estádio Manuel Marques",
+      "lat": 39.09478,
+      "lon": -9.2568,
+      "osm": "Estádio Manuel Marques, Rua Cândido dos Reis, Santa Maria, São Pedro e Matacães, Torres Vedras, Lisboa, 2560-273, Portugal",
+      "query": "Estádio Manuel Marques, Torres Vedras",
+      "source": "nominatim",
+      "senior": [
+        "Torreense"
+      ],
+      "youth": [
+        "Torreense",
+        "SCU Torreense"
+      ],
+      "names": [
+        "Estádio Manuel Marques",
+        "Complexo Desportivo Municipal Manuel Marques"
+      ]
+    },
+    "bonfim": {
+      "name": "Estádio do Bonfim",
+      "lat": 38.53134,
+      "lon": -8.89118,
+      "osm": "Estádio do Bonfim, Avenida Doutor António Rodrigues Manito, Algodeia, Setúbal (São Julião, Nossa Senhora da Anunciada e Santa Maria da Graça), Setúbal, 2900-717, Portugal",
+      "query": "Estádio do Bonfim, Setúbal",
+      "source": "nominatim",
+      "senior": [
+        "Vitoria Setubal",
+        "Vitória FC"
+      ],
+      "youth": [
+        "Vitória FC",
+        "Vitoria Setubal"
+      ],
+      "names": [
+        "Estádio do Bonfim"
+      ]
+    },
+    "medideira": {
+      "name": "Estádio da Medideira",
+      "lat": 38.63309,
+      "lon": -9.11663,
+      "osm": "Estádio da Medideira, Rua dos Operários, Medideira, Amora, Seixal, Setúbal, 2845-430, Portugal",
+      "query": "Estádio da Medideira, Amora",
+      "source": "nominatim",
+      "senior": [],
+      "youth": [
+        "Amora FC",
+        "Amora"
+      ],
+      "names": [
+        "Estádio da Medideira"
+      ]
+    },
+    "campo-da-mata": {
+      "name": "Campo da Mata",
+      "lat": 39.40323,
+      "lon": -9.12647,
+      "osm": "Campo da Mata, Trilho da Mata, Avenal, Nossa Senhora do Pópulo, Nossa Senhora do Pópulo, Coto e São Gregório, Caldas da Rainha, Leiria, 2500-189, Portugal",
+      "query": "Campo da Mata, Caldas da Rainha",
+      "source": "nominatim",
+      "senior": [],
+      "youth": [
+        "Caldas SC",
+        "Caldas"
+      ],
+      "names": [
+        "Campo da Mata"
+      ]
+    },
+    "jamor": {
+      "name": "Estádio do Jamor",
+      "lat": 38.70879,
+      "lon": -9.26059,
+      "osm": "Estádio Nacional, Praça da Maratona, Algés, Linda-a-Velha e Cruz Quebrada-Dafundo, Oeiras, Lisboa, 2790-381, Portugal",
+      "query": "Estádio Nacional, Oeiras",
+      "source": "nominatim",
+      "senior": [],
+      "youth": [],
+      "names": [
+        "Estádio do Jamor",
+        "Estádio Nacional",
+        "Estádio Nacional do Jamor"
+      ]
+    },
+    "san-siro": {
+      "name": "San Siro",
+      "lat": 45.4782,
+      "lon": 9.12396,
+      "osm": "Stadio Giuseppe Meazza, Piazzale Angelo Moratti, Quartiere Harar, San Siro, Municipio 7, Milão, Lombardia, 20151, Itália",
+      "query": "Stadio Giuseppe Meazza, Milano",
+      "source": "nominatim",
+      "senior": [
+        "AC Milan",
+        "Inter"
+      ],
+      "youth": [],
+      "names": [
+        "San Siro",
+        "Stadio Giuseppe Meazza"
+      ]
+    },
+    "doosan-arena": {
+      "name": "Doosan Arena",
+      "lat": 49.75,
+      "lon": 13.38512,
+      "osm": "Doosan Arena, 10, Štruncovy sady, Vnitřní Město, Plzeň 3, Plzeň, okres Plzeň-město, Plzeňský kraj, 301 12, Chéquia",
+      "query": "Doosan Arena, Plzeň",
+      "source": "nominatim",
+      "senior": [
+        "FC Viktoria Plzen",
+        "Viktoria Plzen"
+      ],
+      "youth": [],
+      "names": [
+        "Doosan Arena"
+      ]
+    },
+    "goffert": {
+      "name": "Goffertstadion",
+      "lat": 51.82248,
+      "lon": 5.83716,
+      "osm": "Goffertstadion, Stadionplein, Goffert, Nijmegen-Midden, Nijmegen, Gelderland, Países Baixos, 6532 AJ, Países Baixos",
+      "query": "Goffertstadion, Nijmegen",
+      "source": "nominatim",
+      "senior": [
+        "N.E.C.",
+        "NEC Nijmegen"
+      ],
+      "youth": [],
+      "names": [
+        "Goffertstadion",
+        "Goffertstadion, Stadionplein 1, Nijmegen"
+      ]
+    },
+    "gsp": {
+      "name": "GSP",
+      "lat": 35.11455,
+      "lon": 33.36369,
+      "osm": "Στάδιο ΓΣΠ, Αυτοκινητόδρομος Λεμεσού - Λευκωσίας, Άγιος Γεώργιος, Strovolos, Δήμος Στροβόλου, Nicósia, Chipre, 2033, Chipre",
+      "query": "GSP Stadium, Nicosia",
+      "source": "nominatim",
+      "senior": [
+        "Omonia Nicosia",
+        "APOEL"
+      ],
+      "youth": [],
+      "names": [
+        "GSP",
+        "GSP Stadium"
+      ]
+    },
+    "afas-stadion": {
+      "name": "AFAS Stadion",
+      "lat": 52.61283,
+      "lon": 4.74206,
+      "osm": "AFAS Stadion, P5, Kooimeer, Overdie, Alkmaar, Noord-Holland, Países Baixos, 1812 AZ, Países Baixos",
+      "query": "AFAS Stadion, Alkmaar",
+      "source": "nominatim",
+      "senior": [
+        "AZ",
+        "AZ Alkmaar"
+      ],
+      "youth": [],
+      "names": [
+        "AFAS Stadion"
+      ]
+    },
+    "stelios-kyriakides": {
+      "name": "Stelios Kyriakides Stadium",
+      "lat": 34.76934,
+      "lon": 32.44002,
+      "osm": "Stelios Kyriakides (Pafiako) Stadium, Michael Savva Avenue, Paphos Industrial area, Agios Theodoros, Pafos, Επαρχία Πάφου, Chipre, 8028, Chipre",
+      "query": "Stelios Kyriakides, Pafos",
+      "source": "nominatim",
+      "senior": [
+        "Pafos FC"
+      ],
+      "youth": [
+        "Pafos FC"
+      ],
+      "names": [
+        "Stelios Kyriakides Stadium"
+      ]
+    },
+    "maksimir": {
+      "name": "Stadion Maksimir",
+      "lat": 45.81869,
+      "lon": 16.01794,
+      "osm": "Stadion Maksimir, 128, Maksimirska cesta, Mjesni odbor Maksimirska naselja, Gradska četvrt Maksimir, Zagreb, 10000, Croácia",
+      "query": "Stadion Maksimir, Zagreb",
+      "source": "nominatim",
+      "senior": [
+        "Dinamo Zagreb"
+      ],
+      "youth": [],
+      "names": [
+        "Stadion Maksimir"
+      ]
+    }
+  }
+}

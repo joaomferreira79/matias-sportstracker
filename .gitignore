@@ -1,0 +1,15 @@
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+npm-debug.*
+.DS_Store
+.env*.local
+*.tsbuildinfo
+/ios
+/android
+.vercel
+.env.vercel
+.env.production.vercel

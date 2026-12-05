@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Matias Sports",
+    "slug": "matias-sports",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    }
+  }
+}

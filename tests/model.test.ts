@@ -1,0 +1,278 @@
+import { describe, expect, it } from 'vitest';
+import { addDays, dateKeyInTz, startOfWeek, timeInTz, weekendRange, zonedToUtc } from '../src/utils/time';
+import { raceToEvents, type JRace } from '../src/data/adapters/f1';
+import { icsToEvents, parseIcs, parseSummary } from '../src/data/adapters/benfica';
+import { mfGameToEvent, MF_FALLBACK_PLAYERS } from '../src/data/adapters/matiasFoot';
+import { findConflicts } from '../src/utils/conflicts';
+import { findDuplicates, mergeSourceEvents } from '../src/utils/sync';
+import { groupByDay, selectEvents } from '../src/utils/select';
+import { CATEGORY_ORDER, F1_SESSION_ORDER } from '../src/model/categories';
+import type { SportEvent } from '../src/model/types';
+
+const LIS = 'Europe/Lisbon';
+
+describe('fusos horários', () => {
+  it('converte hora de Lisboa para UTC no Inverno e no Verão', () => {
+    expect(zonedToUtc('2026-01-15', '20:00', LIS).toISOString()).toBe('2026-01-15T20:00:00.000Z');
+    expect(zonedToUtc('2026-07-15', '20:00', LIS).toISOString()).toBe('2026-07-15T19:00:00.000Z');
+  });
+
+  it('trata os dias de mudança de hora', () => {
+    expect(zonedToUtc('2026-03-29', '03:00', LIS).toISOString()).toBe('2026-03-29T02:00:00.000Z');
+    expect(zonedToUtc('2026-03-28', '23:00', LIS).toISOString()).toBe('2026-03-28T23:00:00.000Z');
+    expect(zonedToUtc('2026-10-25', '12:00', LIS).toISOString()).toBe('2026-10-25T12:00:00.000Z');
+  });
+
+  it('mostra em hora de Lisboa corridas de Melbourne e Las Vegas (muda de dia)', () => {
+    const mel = new Date('2026-03-08T04:00:00Z');
+    expect(dateKeyInTz(mel, LIS)).toBe('2026-03-08');
+    expect(timeInTz(mel, LIS)).toBe('04:00');
+    expect(timeInTz(mel, 'Australia/Melbourne')).toBe('15:00');
+    const vegas = new Date('2026-11-22T04:00:00Z');
+    expect(dateKeyInTz(vegas, 'America/Los_Angeles')).toBe('2026-11-21');
+    expect(dateKeyInTz(vegas, LIS)).toBe('2026-11-22');
+  });
+
+  it('calcula semana (seg-dom) e fim-de-semana', () => {
+    expect(startOfWeek('2026-12-06')).toBe('2026-11-30');
+    expect(weekendRange('2026-12-02')).toEqual({ start: '2026-12-05', end: '2026-12-06' });
+    expect(weekendRange('2026-12-06')).toEqual({ start: '2026-12-05', end: '2026-12-06' });
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+  });
+});
+
+const SPRINT_RACE: JRace = {
+  season: '2026',
+  round: '2',
+  raceName: 'Chinese Grand Prix',
+  Circuit: { circuitId: 'shanghai', circuitName: 'Shanghai International Circuit', Location: { lat: '31.3389', long: '121.22', locality: 'Shanghai', country: 'China' } },
+  date: '2026-03-15',
+  time: '07:00:00Z',
+  FirstPractice: { date: '2026-03-13', time: '03:30:00Z' },
+  SprintQualifying: { date: '2026-03-13', time: '07:30:00Z' },
+  Sprint: { date: '2026-03-14', time: '03:00:00Z' },
+  Qualifying: { date: '2026-03-14', time: '07:00:00Z' },
+};
+
+const STANDARD_RACE: JRace = {
+  season: '2026',
+  round: '23',
+  raceName: 'Abu Dhabi Grand Prix',
+  Circuit: { circuitId: 'yas_marina', circuitName: 'Yas Marina Circuit', Location: { lat: '24.4672', long: '54.6031', locality: 'Abu Dhabi', country: 'UAE' } },
+  date: '2026-12-06',
+  time: '13:00:00Z',
+  FirstPractice: { date: '2026-12-04', time: '09:30:00Z' },
+  SecondPractice: { date: '2026-12-04', time: '13:00:00Z' },
+  ThirdPractice: { date: '2026-12-05', time: '10:30:00Z' },
+  Qualifying: { date: '2026-12-05', time: '14:00:00Z' },
+};
+
+const ALL_FILTERS = { categories: CATEGORY_ORDER, hiddenCompetitions: [], sessionTypes: F1_SESSION_ORDER };
+
+describe('Fórmula 1', () => {
+  const now = new Date('2026-01-01T00:00:00Z');
+
+  it('fim-de-semana sprint: GP-pai + 5 sessões, sem TL2/TL3', () => {
+    const evs = raceToEvents(SPRINT_RACE, now.toISOString(), now);
+    const gp = evs.find((e) => e.kind === 'gp')!;
+    expect(gp.id).toBe('f1:2026-2');
+    expect(gp.sprintWeekend).toBe(true);
+    expect(evs.filter((e) => e.kind === 'session').map((e) => e.sessionType)).toEqual(['FP1', 'SQ', 'SPRINT', 'QUALI', 'RACE']);
+    expect(evs.every((e) => e.lat === 31.3389 && e.lon === 121.22)).toBe(true);
+    expect(evs.filter((e) => e.kind === 'session').every((e) => e.parentId === 'f1:2026-2')).toBe(true);
+  });
+
+  it('fim-de-semana normal: TL1-3, qualificação e corrida; ids estáveis', () => {
+    const evs = raceToEvents(STANDARD_RACE, now.toISOString(), now);
+    expect(evs.filter((e) => e.kind === 'session').map((e) => e.sessionType)).toEqual(['FP1', 'FP2', 'FP3', 'QUALI', 'RACE']);
+    expect(evs.find((e) => e.kind === 'gp')!.sprintWeekend).toBe(false);
+    expect(evs.map((e) => e.id)).toEqual(raceToEvents(STANDARD_RACE, now.toISOString(), now).map((e) => e.id));
+    const race = evs.find((e) => e.sessionType === 'RACE')!;
+    expect(timeInTz(new Date(race.start), LIS)).toBe('13:00');
+    expect(timeInTz(new Date(race.start), race.timezone)).toBe('17:00');
+  });
+
+  it('agrupa as sessões do mesmo GP por dia', () => {
+    const evs = raceToEvents(STANDARD_RACE, now.toISOString(), now);
+    const groups = groupByDay(selectEvents(evs, ALL_FILTERS, null, LIS), LIS);
+    expect(groups.map((g) => g.day)).toEqual(['2026-12-04', '2026-12-05', '2026-12-06']);
+    const fri = groups[0].items[0];
+    expect(fri.type).toBe('gp');
+    if (fri.type === 'gp') expect(fri.sessions.map((s) => s.sessionType)).toEqual(['FP1', 'FP2']);
+  });
+
+  it('filtra por tipo de sessão', () => {
+    const evs = raceToEvents(STANDARD_RACE, now.toISOString(), now);
+    const sel = selectEvents(evs, { ...ALL_FILTERS, sessionTypes: ['QUALI', 'RACE'] }, null, LIS);
+    expect(sel.map((e) => e.sessionType)).toEqual(['QUALI', 'RACE']);
+  });
+});
+
+const ICS = [
+  'BEGIN:VCALENDAR',
+  'BEGIN:VEVENT',
+  'UID:abc@x',
+  'SUMMARY:CD Nacional - Benfica',
+  'DTSTART:20261205T153000Z',
+  'DTEND:20261205T171500Z',
+  'END:VEVENT',
+  'BEGIN:VEVENT',
+  'UID:def@x',
+  'SUMMARY:Benfica - CD Tondela [TdP]',
+  'DTSTART;VALUE=DATE:20270124',
+  'LOCATION:Estádio da Luz',
+  'END:VEVENT',
+  'BEGIN:VEVENT',
+  'UID:ghi@x',
+  'SUMMARY:N.E.C. - Benfica [EL]',
+  'DTSTART:20270121T174500Z',
+  'LOCATION:Goffertstadion\\, Stadionplein 1\\, Nij',
+  ' megen',
+  'END:VEVENT',
+  'BEGIN:VEVENT',
+  'UID:jkl@x',
+  'SUMMARY:⚠️ Postponed: Benfica - FC Porto [TdP]',
+  'DTSTART:20261220T150000Z',
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n');
+
+describe('Benfica (iCalendar)', () => {
+  const now = new Date('2026-12-01T00:00:00Z');
+  const evs = icsToEvents(parseIcs(ICS), now.toISOString(), now);
+  const by = (uid: string) => evs.find((e) => e.id === `benfica:${uid}`)!;
+
+  it('lê jogo com hora e resolve o estádio do visitado (aproximado)', () => {
+    const e = by('abc@x');
+    expect(e.status).toBe('scheduled');
+    expect(e.homeAway).toBe('away');
+    expect(e.competitionCode).toBe('LIGA');
+    expect(e.venue).toBe('Estádio da Madeira');
+    expect(e.locationPrecision).toBe('club');
+  });
+
+  it('jogo só com data fica PROVISÓRIO e no dia certo', () => {
+    const e = by('def@x');
+    expect(e.status).toBe('provisional');
+    expect(e.timeTbc).toBe(true);
+    expect(e.localDate).toBe('2027-01-24');
+    expect(e.competitionCode).toBe('TDP');
+    expect(e.locationPrecision).toBe('venue');
+  });
+
+  it('desdobra linhas e lê LOCATION com vírgulas escapadas', () => {
+    const e = by('ghi@x');
+    expect(e.venue).toBe('Goffertstadion, Stadionplein 1, Nijmegen');
+    expect(e.lat).toBeCloseTo(51.8, 0);
+    expect(e.competitionCode).toBe('UEFA');
+  });
+
+  it('marca adiados e lê resultados', () => {
+    expect(by('jkl@x').status).toBe('postponed');
+    expect(parseSummary('Benfica - Celtic [EL] (4-1)')).toMatchObject({ home: 'Benfica', away: 'Celtic', tag: 'EL', score: '4-1' });
+  });
+});
+
+describe('Matias Foot', () => {
+  const tomas = MF_FALLBACK_PLAYERS[0];
+  const comp = tomas.competitions[0];
+
+  it('converte hora de Lisboa e usa o recinto do clube da casa como aproximado', () => {
+    const e = mfGameToEvent({ id: '1', date: '2026-07-15', time: '11:00', homeTeam: 'Sporting', awayTeam: 'Benfica', isTeamGame: true, venue: '' }, tomas, comp, 'x');
+    expect(e.id).toBe('mf:tomas:1');
+    expect(e.start).toBe('2026-07-15T10:00:00.000Z');
+    expect(e.homeAway).toBe('away');
+    expect(e.opponent).toBe('Sporting');
+    expect(e.venue).toBe('Estádio Aurélio Pereira');
+    expect(e.locationPrecision).toBe('club');
+  });
+
+  it('não inventa coordenadas para um recinto desconhecido', () => {
+    const e = mfGameToEvent(
+      { id: '2', date: '2026-07-15', time: '', homeTeam: 'Clube Inexistente', awayTeam: 'Benfica', isTeamGame: true, venue: 'Campo Municipal X' },
+      tomas,
+      comp,
+      'x'
+    );
+    expect(e.timeTbc).toBe(true);
+    expect(e.status).toBe('provisional');
+    expect(e.venue).toBe('Campo Municipal X');
+    expect(e.lat).toBeUndefined();
+    expect(e.locationPrecision).toBe('unknown');
+  });
+});
+
+function ev(id: string, cat: SportEvent['category'], start: string, minutes: number, extra: Partial<SportEvent> = {}): SportEvent {
+  return {
+    id,
+    source: 'manual',
+    sport: 'football',
+    category: cat,
+    kind: 'match',
+    title: id,
+    start,
+    end: new Date(Date.parse(start) + minutes * 60000).toISOString(),
+    timezone: LIS,
+    locationPrecision: 'unknown',
+    participants: [],
+    status: 'scheduled',
+    sourceName: 't',
+    lastSync: start,
+    ...extra,
+  };
+}
+
+describe('conflitos', () => {
+  it('sobreposição directa (Tomás e Vasco à mesma hora)', () => {
+    const c = findConflicts([ev('t', 'tomas', '2026-12-12T10:00:00Z', 105), ev('v', 'vasco', '2026-12-12T11:00:00Z', 105)]);
+    expect(c).toHaveLength(1);
+    expect(c[0].kind).toBe('overlap');
+  });
+
+  it('próximos sem localização → "close", nunca "travel"', () => {
+    const c = findConflicts([ev('a', 'tomas', '2026-12-12T10:00:00Z', 105), ev('b', 'vasco', '2026-12-12T12:30:00Z', 105)]);
+    expect(c[0].kind).toBe('close');
+  });
+
+  it('deslocação apertada só com coordenadas dos dois', () => {
+    const seixal = { lat: 38.6408, lon: -9.09066, locationPrecision: 'club' as const };
+    const funchal = { lat: 32.64557, lon: -16.92839, locationPrecision: 'club' as const };
+    const c = findConflicts([ev('a', 'tomas', '2026-12-12T10:00:00Z', 105, seixal), ev('b', 'vasco', '2026-12-12T12:30:00Z', 105, funchal)]);
+    expect(c[0].kind).toBe('travel');
+    expect(c[0].distanceKm).toBeGreaterThan(900);
+  });
+
+  it('ignora sem hora, adiados e sessões do mesmo GP', () => {
+    const c = findConflicts([
+      ev('a', 'tomas', '2026-12-12T00:00:00Z', 105, { timeTbc: true }),
+      ev('b', 'vasco', '2026-12-12T00:30:00Z', 105, { status: 'postponed' }),
+      ev('s1', 'f1', '2026-12-13T09:00:00Z', 60, { kind: 'session', parentId: 'gp' }),
+      ev('s2', 'f1', '2026-12-13T10:00:00Z', 60, { kind: 'session', parentId: 'gp' }),
+    ]);
+    expect(c).toHaveLength(0);
+  });
+
+  it('Benfica durante uma corrida de F1', () => {
+    const c = findConflicts([ev('race', 'f1', '2026-12-06T13:00:00Z', 120, { kind: 'session', parentId: 'gp' }), ev('slb', 'benfica', '2026-12-06T14:30:00Z', 110)]);
+    expect(c[0].kind).toBe('overlap');
+  });
+});
+
+describe('sincronização e duplicados', () => {
+  it('upsert por id marca alterações de hora e não duplica', () => {
+    const a = ev('x', 'benfica', '2026-12-12T10:00:00Z', 110);
+    const b = { ...a, start: '2026-12-12T18:00:00Z' };
+    const merged = mergeSourceEvents([a], [b], new Date('2026-12-01T00:00:00Z'));
+    expect(merged).toHaveLength(1);
+    expect(merged[0].changed).toBeDefined();
+    expect(mergeSourceEvents(merged, [b], new Date('2026-12-02T00:00:00Z'))[0].changed).toBeDefined();
+    expect(mergeSourceEvents(merged, [b], new Date('2026-12-20T00:00:00Z'))[0].changed).toBeUndefined();
+  });
+
+  it('detecta duplicado de evento manual', () => {
+    const imported = ev('Benfica – FC Porto', 'benfica', '2027-02-28T20:30:00Z', 110);
+    const manual = ev('Benfica vs Porto', 'other', '2027-02-28T20:00:00Z', 120);
+    expect(findDuplicates(manual, [imported], LIS)).toHaveLength(1);
+    expect(findDuplicates({ ...manual, start: '2027-02-28T10:00:00Z' }, [imported], LIS)).toHaveLength(0);
+  });
+});
