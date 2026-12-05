@@ -17,10 +17,10 @@ import { DayList } from '../components/EventCard';
 import { Icon } from '../components/Icon';
 import { TAB_BAR_HEIGHT } from '../components/Screen';
 import { useGo } from '../navigation';
+import { brandMark } from '../components/Brand';
 
 const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/positron';
 const STYLE_DARK = 'https://tiles.openfreemap.org/styles/dark';
-const PORTUGAL: [number, number] = [-8.6, 39.6];
 
 interface Spot {
   key: string;
@@ -45,18 +45,86 @@ export function groupSpots(events: SportEvent[]): Spot[] {
   return [...m.values()];
 }
 
-function markerBackground(events: SportEvent[]): string {
-  const cats = CATEGORY_ORDER.filter((c) => events.some((e) => e.category === c));
-  if (cats.length === 1) return CATEGORIES[cats[0]].hex;
-  const step = 360 / cats.length;
-  return `conic-gradient(${cats.map((c, i) => `${CATEGORIES[c].hex} ${i * step}deg ${(i + 1) * step}deg`).join(',')})`;
+// Portugal: continente + ilhas. Tudo o resto conta como "Fora de Portugal".
+const PT_MAINLAND: [[number, number], [number, number]] = [[-9.6, 36.9], [-6.1, 42.2]];
+const PT_BOXES: [number, number, number, number][] = [
+  [-9.7, 36.8, -6.0, 42.3],
+  [-17.4, 32.3, -16.1, 33.2],
+  [-31.6, 36.8, -24.7, 40.0],
+];
+export const inPortugal = (lat: number, lon: number) => PT_BOXES.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n);
+
+/** Etiquetas em português/latim (sem cirílico/árabe): name:pt → name:latin → name. */
+const LABEL_EXPR = ['coalesce', ['get', 'name:pt'], ['get', 'name:latin'], ['get', 'name']];
+function localizeLabels(map: any) {
+  const layers = map.getStyle()?.layers ?? [];
+  for (const l of layers) {
+    if (l.type !== 'symbol') continue;
+    const tf = map.getLayoutProperty(l.id, 'text-field');
+    if (!tf || !/name/.test(JSON.stringify(tf))) continue;
+    try {
+      map.setLayoutProperty(l.id, 'text-field', LABEL_EXPR);
+    } catch {
+      /* camada sem suporte: mantém o original */
+    }
+  }
 }
 
-function markerLabel(events: SportEvent[]): string {
-  if (events.length > 1) return String(events.length);
-  return CATEGORIES[events[0].category].short;
+interface Pin {
+  key: string;
+  spot: Spot;
+  category: SportEvent['category'];
+  events: SportEvent[];
+  offset: [number, number];
 }
 
+/** Um marcador por fonte em cada local; fontes diferentes no mesmo local abrem em leque. */
+export function pinsFor(spots: Spot[]): Pin[] {
+  const out: Pin[] = [];
+  for (const s of spots) {
+    const cats = CATEGORY_ORDER.filter((c) => s.events.some((e) => e.category === c));
+    cats.forEach((c, i) =>
+      out.push({
+        key: `${s.key}:${c}`,
+        spot: s,
+        category: c,
+        events: s.events.filter((e) => e.category === c),
+        offset: [(i - (cats.length - 1) / 2) * 34, 0],
+      })
+    );
+  }
+  return out;
+}
+
+function pinElement(pin: Pin, selected: boolean, conflict: boolean): HTMLButtonElement {
+  const cat = CATEGORIES[pin.category];
+  const mark = brandMark(pin.category);
+  const el = document.createElement('button');
+  el.className = selected ? 'ms-pin sel' : 'ms-pin';
+  el.style.setProperty('--pin', pin.category === 'f1' ? cat.hex : cat.solid);
+  const c = document.createElement('div');
+  c.className = mark.kind === 'crest' ? 'ms-pin-c crest' : 'ms-pin-c';
+  if (mark.kind === 'text') {
+    c.style.background = pin.category === 'f1' ? '#17171F' : cat.solid;
+    c.style.color = pin.category === 'f1' ? cat.hex : '#FFFFFF';
+    c.textContent = mark.text ?? '';
+  } else {
+    c.style.background = `${mark.kind === 'crest' ? '#FFFFFF' : cat.solid} url(${mark.src}) center/${mark.kind === 'crest' ? '72%' : 'cover'} no-repeat`;
+  }
+  if (pin.spot.approx) c.style.borderStyle = 'dashed';
+  if (conflict) c.style.outline = '2px solid var(--ms-loss)';
+  el.appendChild(c);
+  if (pin.events.length > 1) {
+    const n = document.createElement('span');
+    n.className = 'ms-pin-n';
+    n.textContent = String(pin.events.length);
+    el.appendChild(n);
+  }
+  if (selected) el.style.zIndex = '3';
+  const where = pin.events[0].venue ?? pin.events[0].city ?? '';
+  el.setAttribute('aria-label', `${cat.label}: ${pin.events.length} ${pin.events.length === 1 ? 'evento' : 'eventos'}${where ? ` em ${where}` : ''}`);
+  return el;
+}
 export default function MapScreen() {
   const { selected, tz } = useSelection();
   const p = usePlanning();
@@ -74,8 +142,14 @@ export default function MapScreen() {
   const [showNoLoc, setShowNoLoc] = useState(false);
 
   const spots = useMemo(() => groupSpots(selected), [selected]);
+  const pins = useMemo(() => pinsFor(spots), [spots]);
+  const ptSpots = useMemo(() => spots.filter((s) => inPortugal(s.lat, s.lon)), [spots]);
+  const abroad = useMemo(() => spots.filter((s) => !inPortugal(s.lat, s.lon)), [spots]);
+  const abroadCount = abroad.reduce((n, s) => n + s.events.length, 0);
+  const [viewAbroad, setViewAbroad] = useState(false);
   const noLoc = useMemo(() => selected.filter((e) => !hasCoords(e)), [selected]);
   const spotsKey = spots.map((s) => `${s.key}:${s.events.map((e) => e.id).join('|')}`).join(';');
+  const isSel = (e: SportEvent) => !!p.selectedEventId && (e.id === p.selectedEventId || e.parentId === p.selectedEventId);
 
   // Inicialização (apenas web; carregamento lazy para não pesar no arranque).
   useEffect(() => {
@@ -90,14 +164,16 @@ export default function MapScreen() {
         const map = new maplibre.Map({
           container: containerRef.current,
           style: dark ? STYLE_DARK : STYLE_LIGHT,
-          center: PORTUGAL,
-          zoom: 5.2,
+          bounds: PT_MAINLAND,
+          fitBoundsOptions: { padding: 24 },
           attributionControl: { compact: true },
           dragRotate: false,
           pitchWithRotate: false,
         });
         map.touchZoomRotate.disableRotation();
         mapRef.current = map;
+        // Reaplicado a cada carregamento de estilo (inclui a troca claro/escuro).
+        map.on('style.load', () => localizeLabels(map));
         map.on('load', () => !cancelled && setReady(true));
       } catch {
         if (!cancelled) setFailed(true);
@@ -126,44 +202,57 @@ export default function MapScreen() {
     if (!ready || !map || !lib) return;
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
-    for (const s of spots) {
-      const el = document.createElement('button');
-      el.className = 'ms-marker';
-      const n = s.events.length;
-      const size = n > 1 ? 36 : 34;
-      el.style.width = `${size}px`;
-      el.style.height = `${size}px`;
-      el.style.background = markerBackground(s.events);
-      if (s.approx) el.style.borderStyle = 'dashed';
-      if (s.events.some((e) => conflicts.ids.has(e.id))) el.style.outline = '2px solid var(--ms-loss)';
-      if (p.selectedEventId && s.events.some((e) => e.id === p.selectedEventId)) {
-        el.style.transform = 'scale(1.2)';
-        el.style.zIndex = '2';
-      }
-      el.textContent = markerLabel(s.events);
-      el.setAttribute('aria-label', `${n} ${n === 1 ? 'evento' : 'eventos'}: ${s.events[0].venue ?? s.events[0].city ?? ''}`);
+    for (const pin of pins) {
+      const sel = pin.events.some(isSel);
+      const el = pinElement(pin, sel, pin.events.some((e) => conflicts.ids.has(e.id)));
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        setOpenSpot(s);
+        setOpenSpot({ ...pin.spot, events: pin.events });
       });
-      markersRef.current.push(new lib.Marker({ element: el }).setLngLat([s.lon, s.lat]).addTo(map));
+      markersRef.current.push(
+        new lib.Marker({ element: el, anchor: 'bottom', offset: pin.offset }).setLngLat([pin.spot.lon, pin.spot.lat]).addTo(map)
+      );
     }
-    fit(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, spotsKey, conflicts.ids, p.selectedEventId]);
 
-  const fit = (animate = true) => {
+  // Enquadramento: abre sempre em Portugal continental; só "salta" para um evento
+  // quando chega focado a partir do detalhe ("No mapa").
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !p.selectedEventId) return;
+    const s = spots.find((x) => x.events.some(isSel));
+    if (!s) return;
+    setViewAbroad(!inPortugal(s.lat, s.lon));
+    map.easeTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 9), duration: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, p.selectedEventId]);
+
+  const fitTo = (list: Spot[], animate = true) => {
     const map = mapRef.current;
     const lib = libRef.current;
-    if (!map || !lib || !spots.length) return;
-    const pad = { top: 40, left: 40, right: 40, bottom: 40 };
-    if (spots.length === 1) {
-      map.easeTo({ center: [spots[0].lon, spots[0].lat], zoom: 11, duration: animate ? 600 : 0 });
+    if (!map || !lib) return;
+    const duration = animate ? 700 : 0;
+    if (!list.length) {
+      map.fitBounds(PT_MAINLAND, { padding: 24, duration });
+      return;
+    }
+    if (list.length === 1) {
+      map.easeTo({ center: [list[0].lon, list[0].lat], zoom: 10, duration });
       return;
     }
     const b = new lib.LngLatBounds();
-    spots.forEach((s) => b.extend([s.lon, s.lat]));
-    map.fitBounds(b, { padding: pad, maxZoom: 12, duration: animate ? 700 : 0 });
+    list.forEach((s) => b.extend([s.lon, s.lat]));
+    map.fitBounds(b, { padding: { top: 60, left: 50, right: 50, bottom: 60 }, maxZoom: 12, duration });
+  };
+  const fit = (animate = true) => {
+    setViewAbroad(false);
+    fitTo(ptSpots, animate);
+  };
+  const toggleAbroad = () => {
+    if (viewAbroad) return fit(true);
+    setViewAbroad(true);
+    fitTo(abroad, true);
   };
 
   const openGroups = openSpot ? groupByDay(openSpot.events, tz) : [];
@@ -202,14 +291,20 @@ export default function MapScreen() {
         ) : null}
 
         <View style={[ms.ctrls, { bottom: bottomPad + SPACE.md }]}>
-          {noLoc.length ? (
-            <Pressable onPress={() => setShowNoLoc(true)} style={ms.chip} accessibilityRole="button">
-              <Icon name="alert" size={14} color={MUTED} />
-              <Text style={ms.chipText}>Sem localização: {noLoc.length}</Text>
-            </Pressable>
-          ) : (
-            <View />
-          )}
+          <View style={{ gap: SPACE.sm, alignItems: 'flex-start', flexShrink: 1 }}>
+            {abroadCount ? (
+              <Pressable onPress={toggleAbroad} style={[ms.chip, ms.chipStrong]} accessibilityRole="button">
+                <Icon name={viewAbroad ? 'locate' : 'map'} size={14} color="#FFFFFF" />
+                <Text style={[ms.chipText, { color: '#FFFFFF' }]}>{viewAbroad ? 'Voltar a Portugal' : `Fora de Portugal · ${abroadCount}`}</Text>
+              </Pressable>
+            ) : null}
+            {noLoc.length ? (
+              <Pressable onPress={() => setShowNoLoc(true)} style={ms.chip} accessibilityRole="button">
+                <Icon name="alert" size={14} color={MUTED} />
+                <Text style={ms.chipText}>Sem localização: {noLoc.length}</Text>
+              </Pressable>
+            ) : null}
+          </View>
           {spots.length ? (
             <Pressable onPress={() => fit(true)} style={ms.fab} accessibilityRole="button" accessibilityLabel="Enquadrar eventos">
               <Icon name="locate" size={20} color={ACCENT} />
@@ -270,6 +365,7 @@ const ms = StyleSheet.create({
   sub: { fontSize: 13, color: MUTED, marginTop: 1 },
   ctrls: { position: 'absolute', left: SPACE.lg, right: SPACE.lg, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: SURFACE, borderRadius: RADIUS.pill, paddingHorizontal: 12, minHeight: 36, borderWidth: 1, borderColor: HAIRLINE, boxShadow: CARD_SHADOW } as any,
+  chipStrong: { backgroundColor: '#17171F', borderColor: '#17171F' },
   chipText: { fontSize: 13, fontWeight: '600', color: TEXT },
   fab: { width: 46, height: 46, borderRadius: 23, backgroundColor: SURFACE, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: HAIRLINE, boxShadow: CARD_SHADOW } as any,
   floatMsg: { position: 'absolute', alignSelf: 'center', backgroundColor: SURFACE, borderRadius: RADIUS.pill, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1, borderColor: HAIRLINE },

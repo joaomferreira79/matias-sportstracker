@@ -252,9 +252,13 @@ describe('conflitos', () => {
     expect(c).toHaveLength(0);
   });
 
-  it('Benfica durante uma corrida de F1', () => {
-    const c = findConflicts([ev('race', 'f1', '2026-12-06T13:00:00Z', 120, { kind: 'session', parentId: 'gp' }), ev('slb', 'benfica', '2026-12-06T14:30:00Z', 110)]);
-    expect(c[0].kind).toBe('overlap');
+  it('F1 é para ver na TV: não gera conflitos com eventos presenciais', () => {
+    const c = findConflicts([
+      ev('race', 'f1', '2026-12-06T13:00:00Z', 120, { kind: 'session', parentId: 'gp' }),
+      ev('slb', 'benfica', '2026-12-06T14:30:00Z', 110),
+      ev('manualF1', 'other', '2026-12-06T14:00:00Z', 60, { sport: 'f1' }),
+    ]);
+    expect(c).toHaveLength(0);
   });
 });
 

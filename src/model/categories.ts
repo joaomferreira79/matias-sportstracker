@@ -7,18 +7,21 @@ export interface CategoryMeta {
   short: string;
   /** Cor de UI — token que se adapta ao tema. */
   color: string;
-  /** Cor de marca em hex, para o GradientBand (precisa de hex). */
+  /** Cor de marca em hex (marcadores, pontos, faixas). */
   hex: string;
+  /** Cor de fundo sólida dos cartões/cabeçalhos de identidade (igual nos dois temas). */
+  solid: string;
 }
 
-// Cor + texto, sempre: a cor sozinha não chega (acessibilidade e o Tomás e o
-// Benfica sénior partilham o vermelho do clube).
+// Cor + avatar/emblema + texto, sempre: a cor sozinha não chega (o Tomás e o
+// Benfica sénior partilham o vermelho do clube — o Benfica usa um carmim mais
+// escuro e o emblema, o Tomás a foto). A F1 é carbono com acento laranja.
 export const CATEGORIES: Record<Category, CategoryMeta> = {
-  tomas: { id: 'tomas', label: 'Tomás', short: 'TOM', color: 'var(--ms-cat-tomas)', hex: '#D0021B' },
-  vasco: { id: 'vasco', label: 'Vasco', short: 'VAS', color: 'var(--ms-cat-vasco)', hex: '#00995A' },
-  benfica: { id: 'benfica', label: 'Benfica', short: 'SLB', color: 'var(--ms-cat-benfica)', hex: '#8E0F1C' },
-  f1: { id: 'f1', label: 'Fórmula 1', short: 'F1', color: 'var(--ms-cat-f1)', hex: '#E8410C' },
-  other: { id: 'other', label: 'Outros', short: 'OUT', color: 'var(--ms-cat-other)', hex: '#5B6B8C' },
+  tomas: { id: 'tomas', label: 'Tomás', short: 'TOM', color: 'var(--ms-cat-tomas)', hex: '#CC0000', solid: '#CC0000' },
+  vasco: { id: 'vasco', label: 'Vasco', short: 'VAS', color: 'var(--ms-cat-vasco)', hex: '#00A859', solid: '#00A859' },
+  benfica: { id: 'benfica', label: 'Benfica', short: 'SLB', color: 'var(--ms-cat-benfica)', hex: '#8E0F1C', solid: '#7A0C18' },
+  f1: { id: 'f1', label: 'Fórmula 1', short: 'F1', color: 'var(--ms-cat-f1)', hex: '#FF4F1F', solid: '#17171F' },
+  other: { id: 'other', label: 'Outros', short: 'OUT', color: 'var(--ms-cat-other)', hex: '#5B6B8C', solid: '#3E4A66' },
 };
 
 export const CATEGORY_ORDER: Category[] = ['tomas', 'vasco', 'benfica', 'f1', 'other'];

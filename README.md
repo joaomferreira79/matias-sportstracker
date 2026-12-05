@@ -15,6 +15,12 @@ A sincronização é feita no cliente, ao abrir a app, com estes intervalos mín
 
 As localizações dos jogos de formação são aproximadas, porque correspondem ao estádio do clube da casa e aparecem com contorno tracejado no mapa. Os eventos sem coordenadas ficam em "Sem localização", e a app nunca inventa coordenadas.
 
+O mapa abre sempre em Portugal continental, com etiquetas em português (`name:pt`, depois `name:latin`). Há um marcador por fonte em cada local, com a foto ou o emblema. Os eventos fora de Portugal, como a F1, ficam atrás do chip "Fora de Portugal".
+
+A F1 é para ver na TV, por isso as sessões não contam para conflitos; só há conflito entre eventos presenciais.
+
+No detalhe de um jogo do Tomás ou do Vasco, o bloco "Contexto do jogo" mostra a posição, a forma nos últimos 5 jogos e o confronto anterior do adversário. Usa o calendário e a classificação que a API do Matias Foot já expõe (porta de `insights.ts`). Fotos e emblemas são cópias dos assets do Matias Foot em `public/brand/`.
+
 ## Desenvolvimento
 
 ```bash

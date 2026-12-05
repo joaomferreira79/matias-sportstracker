@@ -34,7 +34,8 @@ export type IconName =
   | 'star'
   | 'external'
   | 'cloud-off'
-  | 'locate';
+  | 'locate'
+  | 'tv';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
@@ -144,6 +145,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <circle cx="12" cy="12" r="7" />
       <circle cx="12" cy="12" r="2.5" />
       <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+    </>
+  ),
+  tv: (
+    <>
+      <rect x="2.5" y="6" width="19" height="13" rx="2.5" />
+      <path d="m8 2.5 4 3.5 4-3.5M8 22h8" />
     </>
   ),
 };

@@ -15,6 +15,7 @@ export function Screen({
   padded = true,
   header,
   scrollRef,
+  customHead,
   ...rest
 }: {
   title: string;
@@ -25,9 +26,11 @@ export function Screen({
   padded?: boolean;
   header?: React.ReactNode;
   scrollRef?: React.Ref<ScrollView>;
+  /** Substitui o título grande (ex.: hero da Home). Recebe a margem superior segura. */
+  customHead?: (topInset: number) => React.ReactNode;
 } & ScrollViewProps) {
   const insets = useSafeAreaInsets();
-  const head = (
+  const head = customHead ? customHead(insets.top) : (
     <View style={[sc.head, { paddingTop: insets.top + SPACE.md }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         {eyebrow ? <Text style={sc.eyebrow}>{eyebrow}</Text> : null}

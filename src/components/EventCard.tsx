@@ -8,6 +8,7 @@ import type { DayGroup, ListItem } from '../utils/select';
 import { ACCENT, ALERT, CARD_SHADOW, HAIRLINE, INK, LABEL, LABEL_TEXT, MUTED, RADIUS, SPACE, SURFACE, TEXT, tint } from '../theme';
 import { Icon } from './Icon';
 import { Pill } from './ui';
+import { Avatar } from './Brand';
 
 // Cartões de evento compactos, usados na Home, no calendário e no mapa.
 // Regra: categoria = cor + etiqueta curta; CASA preenchida, FORA contornada;
@@ -39,6 +40,17 @@ function matchTitle(ev: SportEvent): string {
 export function eventHeadline(ev: SportEvent): string {
   if (ev.kind === 'session' && ev.sessionType) return F1_SESSIONS[ev.sessionType].label;
   return matchTitle(ev);
+}
+
+/** [casa, fora] de um jogo com equipa e adversário conhecidos. */
+export function matchSides(ev: SportEvent): [string, string] | null {
+  if (ev.kind !== 'match' || !ev.team || !ev.opponent || !ev.homeAway || ev.homeAway === 'neutral') return null;
+  return ev.homeAway === 'home' ? [ev.team, ev.opponent] : [ev.opponent, ev.team];
+}
+
+/** Nome do Grande Prémio a partir do título da sessão ("Qualificação · GP de Abu Dhabi"). */
+export function gpNameOf(ev: SportEvent): string | null {
+  return ev.kind === 'session' ? ev.title.split(' · ').slice(1).join(' · ') || null : null;
 }
 
 function locationLine(ev: SportEvent): string {
@@ -75,7 +87,7 @@ export function EventCard({
       accessibilityLabel={`${cat.label}: ${eventHeadline(ev)}`}
       style={({ pressed }) => [st.card, selected && { borderColor: ACCENT, borderWidth: 2 }, pressed && { opacity: 0.75 }]}
     >
-      <View style={[st.bar, { backgroundColor: cat.color }]} />
+      <View style={[st.bar, { backgroundColor: cat.hex }]} />
       <View style={st.timeCol}>
         {showDay && today ? <Text style={st.dayLabel}>{formatDayRelative(showDay, today).toUpperCase()}</Text> : null}
         <Text style={[st.time, !time && st.timeTbc, dimmed && st.strike]}>{time ?? 'A DEF.'}</Text>
@@ -83,12 +95,14 @@ export function EventCard({
       </View>
       <View style={st.body}>
         <View style={st.topRow}>
-          <Text style={[LABEL_TEXT, { color: cat.color }]}>{cat.short}</Text>
+          <Avatar category={ev.category} size={20} />
+          <Text style={[LABEL_TEXT, { color: cat.color }]}>{cat.label.toUpperCase()}</Text>
           {ev.competitionCode || ev.competition ? (
             <Text style={st.comp} numberOfLines={1}>
               {ev.kind === 'session' ? ev.title.split(' · ').slice(1).join(' · ') : (ev.competition ?? ev.competitionCode)}
             </Text>
           ) : null}
+          {ev.category === 'f1' ? <Pill label="TV" color={MUTED} small /> : null}
         </View>
         <Text style={[st.title, dimmed && st.strike]} numberOfLines={2}>
           {eventHeadline(ev)}
@@ -136,25 +150,25 @@ export function GpCard({
   const cat = CATEGORIES.f1;
   const sprint = sessions[0]?.sprintWeekend;
   return (
-    <View style={st.card}>
-      <View style={[st.bar, { backgroundColor: cat.color }]} />
-      <View style={{ flex: 1 }}>
-        <Pressable onPress={onOpenGp} style={({ pressed }) => [st.gpHead, pressed && { opacity: 0.75 }]} accessibilityRole="button">
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <View style={st.topRow}>
-              <Text style={[LABEL_TEXT, { color: cat.color }]}>F1</Text>
-              {sprint ? <Pill label="Sprint" color={cat.color} small /> : null}
-              {sessions[0]?.round ? <Text style={st.comp}>Ronda {sessions[0].round}</Text> : null}
-            </View>
-            <Text style={st.title} numberOfLines={1}>
-              {title}
-            </Text>
+    <View style={[st.card, { flexDirection: 'column' }]}>
+      <Pressable onPress={onOpenGp} style={({ pressed }) => [st.gpHead, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+        <Avatar category="f1" size={34} ring={cat.hex} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={st.topRow}>
+            <Text style={[LABEL_TEXT, { color: cat.hex }]}>FÓRMULA 1</Text>
+            {sessions[0]?.round ? <Text style={st.gpRound}>Ronda {sessions[0].round}</Text> : null}
+            {sprint ? <Pill label="Sprint" color={cat.hex} small /> : null}
           </View>
-          <Pressable onPress={() => setOpen((o) => !o)} hitSlop={10} style={st.expand} accessibilityRole="button" accessibilityLabel={open ? 'Recolher sessões' : 'Expandir sessões'}>
-            <Text style={st.expandText}>{sessions.length}</Text>
-            <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} color={MUTED} />
-          </Pressable>
+          <Text style={st.gpTitle} numberOfLines={1}>
+            {title}
+          </Text>
+        </View>
+        <Pressable onPress={() => setOpen((o) => !o)} hitSlop={10} style={st.expand} accessibilityRole="button" accessibilityLabel={open ? 'Recolher sessões' : 'Expandir sessões'}>
+          <Text style={[st.expandText, { color: '#C9CBD3' }]}>{sessions.length}</Text>
+          <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} color="#C9CBD3" />
         </Pressable>
+      </Pressable>
+      <View>
         {open
           ? sessions.map((s) => {
               const t = eventTime(s, tz);
@@ -244,7 +258,7 @@ export function DayList({
 
 export const st = StyleSheet.create({
   card: { flexDirection: 'row', backgroundColor: SURFACE, borderRadius: RADIUS.md, overflow: 'hidden', borderWidth: 1, borderColor: 'transparent', ...CARD_SHADOW },
-  bar: { width: 4 },
+  bar: { width: 6 },
   timeCol: { width: 64, paddingVertical: SPACE.md, paddingLeft: SPACE.md, gap: 2 },
   dayLabel: { ...LABEL_TEXT, fontSize: 9, color: LABEL },
   time: { fontSize: 17, fontWeight: '800', color: INK, fontVariant: ['tabular-nums'] },
@@ -260,7 +274,9 @@ export const st = StyleSheet.create({
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   conflict: { paddingTop: SPACE.md, paddingRight: SPACE.md },
   conflictDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: ALERT },
-  gpHead: { flexDirection: 'row', alignItems: 'center', padding: SPACE.md, paddingBottom: SPACE.sm, gap: SPACE.sm },
+  gpHead: { flexDirection: 'row', alignItems: 'center', padding: SPACE.md, gap: SPACE.md, backgroundColor: '#17171F' },
+  gpRound: { fontSize: 12, color: '#A9ABB5' },
+  gpTitle: { fontSize: 16, fontWeight: '800', color: '#FFFFFF', lineHeight: 21 },
   expand: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32, paddingHorizontal: 6 },
   expandText: { fontSize: 12, fontWeight: '700', color: MUTED },
   session: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: 40, paddingHorizontal: SPACE.md, borderTopWidth: 1, borderTopColor: HAIRLINE },

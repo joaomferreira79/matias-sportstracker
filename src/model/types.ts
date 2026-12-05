@@ -46,6 +46,8 @@ export interface SportEvent {
   competition?: string;
   /** Código curto para filtros (ex.: LIGA, TDP, TDL, UEFA, SUB19). */
   competitionCode?: string;
+  /** Id da prova na fonte (Matias Foot/zerozero), para classificação e forma. */
+  competitionId?: string;
   title: string;
   /** Início em ISO-8601 UTC. Para eventos só com data: meia-noite local no `timezone`. */
   start: string;

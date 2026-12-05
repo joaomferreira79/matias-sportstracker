@@ -5,10 +5,11 @@ import { endDate, hasCoords, haversineKm, isActive, startDate } from './events';
 // - `overlap`: os intervalos de tempo sobrepõem-se;
 // - `travel`: não se sobrepõem, mas a deslocação estimada entre os dois
 //   recintos não cabe no intervalo. Só é calculado quando AMBOS têm
-//   coordenadas e são eventos a que se vai presencialmente (não F1);
+//   coordenadas;
 // - `close`: começam com menos de `CLOSE_GAP_MIN` minutos de intervalo.
-// Eventos sem hora definida, adiados ou cancelados ficam de fora — não se
-// afirma um conflito sem informação suficiente.
+// Só contam eventos presenciais: a F1 é para ver na TV e nunca "choca" com
+// um jogo. Eventos sem hora definida, adiados ou cancelados também ficam de
+// fora — não se afirma um conflito sem informação suficiente.
 
 export type ConflictKind = 'overlap' | 'travel' | 'close';
 
@@ -28,8 +29,8 @@ export const CLOSE_GAP_MIN = 120;
 const ROAD_FACTOR = 1.3;
 const AVG_KMH = 70;
 
-function attended(ev: SportEvent): boolean {
-  return ev.category !== 'f1';
+export function attended(ev: SportEvent): boolean {
+  return ev.category !== 'f1' && ev.sport !== 'f1';
 }
 
 export function estimateTravelMin(km: number): number {
@@ -38,7 +39,7 @@ export function estimateTravelMin(km: number): number {
 
 export function findConflicts(events: SportEvent[]): Conflict[] {
   const list = events
-    .filter((e) => e.kind !== 'gp' && !e.timeTbc && isActive(e))
+    .filter((e) => e.kind !== 'gp' && !e.timeTbc && isActive(e) && attended(e))
     .sort((x, y) => x.start.localeCompare(y.start));
   const out: Conflict[] = [];
   for (let i = 0; i < list.length; i++) {
@@ -52,13 +53,11 @@ export function findConflicts(events: SportEvent[]): Conflict[] {
         // `a` for longo. Como `aEnd` é fixo, os seguintes também estão longe.
         break;
       }
-      // Sessões do mesmo GP não "chocam" entre si.
-      if (a.parentId && a.parentId === b.parentId) continue;
       const gapMin = Math.round((bStart - aEnd) / 60000);
       let kind: ConflictKind = gapMin < 0 ? 'overlap' : 'close';
       let distanceKm: number | undefined;
       let travelMin: number | undefined;
-      if (attended(a) && attended(b) && hasCoords(a) && hasCoords(b)) {
+      if (hasCoords(a) && hasCoords(b)) {
         distanceKm = Math.round(haversineKm(a, b));
         travelMin = estimateTravelMin(distanceKm);
         if (kind === 'close' && distanceKm > 1 && travelMin > gapMin) kind = 'travel';

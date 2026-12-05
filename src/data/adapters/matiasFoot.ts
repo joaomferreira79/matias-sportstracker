@@ -94,6 +94,7 @@ export function mfGameToEvent(
     kind: 'match',
     competition: comp.name,
     competitionCode: comp.shortName,
+    competitionId: comp.id,
     title: `${g.homeTeam} – ${g.awayTeam}`,
     start: start.toISOString(),
     end: end?.toISOString(),

@@ -12,8 +12,10 @@ import { CONFLICT_LABEL, describeConflict } from '../utils/conflicts';
 import { countdown } from '../utils/countdown';
 import { formatDayLong, formatDayRelative, formatDayShort, timeInTz, tzLabel } from '../utils/time';
 import { ACCENT, ALERT, BG, HAIRLINE, INK, LABEL, LABEL_TEXT, MUTED, RADIUS, SPACE, SURFACE_2, TEXT, tint } from '../theme';
-import { Button, Card, EmptyState, GradientBand, IconButton, Label, Pill } from '../components/ui';
-import { eventHeadline, HomeAwayPill, StatusPill } from '../components/EventCard';
+import { Button, Card, EmptyState, IconButton, Pill } from '../components/ui';
+import { eventHeadline, matchSides, StatusPill } from '../components/EventCard';
+import { Avatar, TeamCrest } from '../components/Brand';
+import { OpponentBlock, useOpponent } from '../components/Opponent';
 import { MapChooser, relativeTime, useNow } from '../components/SyncStatus';
 import { Icon, type IconName } from '../components/Icon';
 import { useGo, useRootNav, type RootStackParamList } from '../navigation';
@@ -29,6 +31,7 @@ export default function EventDetailScreen() {
   const now = useNow();
   const tz = prefs.timezone;
   const ev = byId.get(route.params?.id ?? '');
+  const opponent = useOpponent(ev);
   const [mapOpen, setMapOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -68,32 +71,84 @@ export default function EventDetailScreen() {
 
   const kicker = ev.kind === 'session' && parent ? parent.title : ev.competition;
   const title = ev.kind === 'session' && ev.sessionType ? F1_SESSIONS[ev.sessionType].label : eventHeadline(ev);
+  const sides = matchSides(ev);
+  const finished = ev.status === 'finished' && ev.result;
+  const extraPills = ev.status !== 'scheduled' || ev.sprintWeekend || hidden;
 
   return (
     <View style={ds.root}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + SPACE.xxl }}>
-        <GradientBand from={cat.hex} height={insets.top + 6} />
-        <View style={ds.bar}>
-          <IconButton name="chevron-left" label="Voltar" onPress={close} />
-          <View style={{ flex: 1 }} />
-          {ev.source === 'manual' ? <IconButton name="edit" label="Editar" onPress={() => go.editEvent(ev.id)} /> : null}
+        <View style={[ds.hero, { backgroundColor: cat.solid, paddingTop: insets.top }]}>
+          {ev.category === 'f1' ? <View style={[ds.heroStripe, { backgroundColor: cat.hex }]} /> : null}
+          <View style={ds.bar}>
+            <IconButton name="chevron-left" label="Voltar" onPress={close} color="#FFFFFF" />
+            <View style={{ flex: 1 }} />
+            {ev.source === 'manual' ? <IconButton name="edit" label="Editar" onPress={() => go.editEvent(ev.id)} color="#FFFFFF" /> : null}
+          </View>
+          <View style={ds.heroHead}>
+            <Avatar category={ev.category} size={48} ring="#FFFFFF" />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={ds.heroEyebrow} numberOfLines={1}>
+                {cat.label.toUpperCase()}
+                {ev.kind === 'gp' ? ` · RONDA ${ev.round ?? ''}` : ''}
+              </Text>
+              {kicker ? (
+                <Text style={ds.heroKicker} numberOfLines={2}>
+                  {kicker}
+                </Text>
+              ) : null}
+            </View>
+            {cd ? (
+              <View style={[ds.badge, cd.level === 'live' && { backgroundColor: 'var(--ms-loss)' }]}>
+                <Text style={[ds.badgeText, { color: cd.level === 'live' ? '#FFFFFF' : cat.solid }]}>{cd.text}</Text>
+              </View>
+            ) : null}
+          </View>
+          {sides ? (
+            <View style={ds.matchup}>
+              <View style={ds.side}>
+                <TeamCrest name={sides[0]} size={60} />
+                <Text style={ds.sideName} numberOfLines={2}>
+                  {sides[0]}
+                </Text>
+              </View>
+              <Text style={[ds.vs, finished ? ds.score : null]}>{finished ? ev.result : 'vs'}</Text>
+              <View style={ds.side}>
+                <TeamCrest name={sides[1]} size={60} />
+                <Text style={ds.sideName} numberOfLines={2}>
+                  {sides[1]}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <>
+              <Text style={ds.heroTitle}>{title}</Text>
+              {ev.result ? <Text style={ds.heroResult}>{ev.result}</Text> : null}
+            </>
+          )}
+          <View style={ds.heroPills}>
+            {ev.homeAway && ev.homeAway !== 'neutral' ? (
+              <View style={[ds.outline, ev.homeAway === 'home' && { backgroundColor: '#FFFFFF' }]}>
+                <Text style={[ds.outlineText, ev.homeAway === 'home' && { color: cat.solid }]}>{ev.homeAway === 'home' ? 'CASA' : 'FORA'}</Text>
+              </View>
+            ) : null}
+            {ev.category === 'f1' ? (
+              <View style={ds.outline}>
+                <Icon name="tv" size={12} color="#FFFFFF" />
+                <Text style={ds.outlineText}>VER NA TV · NÃO CONTA PARA CONFLITOS</Text>
+              </View>
+            ) : null}
+          </View>
         </View>
 
         <View style={ds.head}>
-          <Label color={cat.color}>
-            {cat.label}
-            {ev.kind === 'gp' ? ` · Ronda ${ev.round ?? ''}` : ''}
-          </Label>
-          {kicker ? <Text style={ds.kicker}>{kicker}</Text> : null}
-          <Text style={ds.title}>{title}</Text>
-          {ev.result ? <Text style={ds.result}>{ev.result}</Text> : null}
-          <View style={ds.pills}>
-            <HomeAwayPill ev={ev} />
-            <StatusPill ev={ev} />
-            {ev.sprintWeekend ? <Pill label="Fim-de-semana sprint" color={cat.color} /> : null}
-            {cd ? <Pill label={cd.text} color={cd.level === 'live' ? ALERT : INK} filled={cd.level === 'live'} /> : null}
-            {hidden ? <Pill label="Escondido" color={MUTED} /> : null}
-          </View>
+          {extraPills ? (
+            <View style={ds.pills}>
+              <StatusPill ev={ev} />
+              {ev.sprintWeekend ? <Pill label="Fim-de-semana sprint" color={cat.color} /> : null}
+              {hidden ? <Pill label="Escondido" color={MUTED} /> : null}
+            </View>
+          ) : null}
           {ev.changed ? (
             <View style={ds.changed}>
               <Icon name="alert" size={14} color="var(--ms-warn-ink)" />
@@ -135,6 +190,13 @@ export default function EventDetailScreen() {
             <Button label="No calendário" icon="calendar" kind="secondary" onPress={showInCalendar} style={{ flex: 1 }} />
             <Button label="No mapa" icon="map" kind="secondary" onPress={showOnMap} disabled={!hasCoords(ev) && !sessions.some(hasCoords)} style={{ flex: 1 }} />
           </View>
+
+          {opponent ? (
+            <>
+              <Text style={ds.section}>Contexto do jogo</Text>
+              <OpponentBlock info={opponent} />
+            </>
+          ) : null}
 
           {ev.kind === 'gp' ? <SessionList sessions={sessions} tz={tz} now={now} today={planning.today} onOpen={go.event} conflictIds={conflicts.ids} /> : null}
           {parent ? (
@@ -306,8 +368,25 @@ function SessionList({ sessions, tz, now, today, onOpen, conflictIds }: { sessio
 
 const ds = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },
+  hero: { paddingBottom: SPACE.xl, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, overflow: 'hidden' },
+  heroStripe: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 5 },
+  heroHead: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, paddingHorizontal: SPACE.lg, marginTop: SPACE.xs },
+  heroEyebrow: { ...LABEL_TEXT, color: 'rgba(255,255,255,0.75)' },
+  heroKicker: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', marginTop: 2 },
+  heroTitle: { color: '#FFFFFF', fontSize: 30, fontWeight: '900', letterSpacing: -0.5, lineHeight: 35, paddingHorizontal: SPACE.lg, marginTop: SPACE.lg },
+  heroResult: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', paddingHorizontal: SPACE.lg },
+  badge: { backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  badgeText: { fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
+  matchup: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: SPACE.lg, marginTop: SPACE.xl, gap: SPACE.sm },
+  side: { flex: 1, alignItems: 'center', gap: SPACE.sm },
+  sideName: { color: '#FFFFFF', fontSize: 17, fontWeight: '800', textAlign: 'center', lineHeight: 21 },
+  vs: { color: 'rgba(255,255,255,0.75)', fontSize: 16, fontWeight: '800', marginTop: 20, letterSpacing: 1 },
+  score: { color: '#FFFFFF', fontSize: 30, fontWeight: '900', marginTop: 10, letterSpacing: 0, fontVariant: ['tabular-nums'] },
+  heroPills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, paddingHorizontal: SPACE.lg, marginTop: SPACE.lg },
+  outline: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  outlineText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SPACE.sm, paddingTop: SPACE.sm },
-  head: { paddingHorizontal: SPACE.lg, gap: 6 },
+  head: { paddingHorizontal: SPACE.lg, gap: 6, marginTop: SPACE.md },
   kicker: { fontSize: 14, color: MUTED, marginTop: 2 },
   title: { fontSize: 28, fontWeight: '800', color: INK, letterSpacing: -0.5, lineHeight: 33 },
   result: { fontSize: 22, fontWeight: '800', color: INK, fontVariant: ['tabular-nums'] },

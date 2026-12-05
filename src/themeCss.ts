@@ -29,8 +29,8 @@ const LIGHT: Record<string, string> = {
   '--ms-tabbar': 'rgba(255,255,255,0.94)',
   '--ms-backdrop': 'rgba(11,13,16,0.45)',
   // Categorias: cor de clube/marca, ajustada para contraste em cada tema.
-  '--ms-cat-tomas': '#D0021B',
-  '--ms-cat-vasco': '#00995A',
+  '--ms-cat-tomas': '#CC0000',
+  '--ms-cat-vasco': '#008A4A',
   '--ms-cat-benfica': '#8E0F1C',
   '--ms-cat-f1': '#E8410C',
   '--ms-cat-other': '#5B6B8C',
@@ -94,6 +94,13 @@ export function installThemeCss() {
     'body{overscroll-behavior-y:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;}',
     // Marcadores do mapa (DOM puro, fora do react-native-web).
     '.ms-marker{display:flex;align-items:center;justify-content:center;border-radius:999px;border:2px solid var(--ms-surface);box-shadow:0 2px 8px rgba(0,0,0,.25);color:#fff;font:800 10px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:0;padding:0;margin:0;overflow:hidden;white-space:nowrap;box-sizing:border-box;cursor:pointer;}',
+    // Marcador individual: avatar/emblema num círculo com anel da cor da fonte e ponteiro.
+    '.ms-pin{width:40px;height:48px;cursor:pointer;padding:0;margin:0;border:0;background:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35));}',
+    '.ms-pin .ms-pin-c{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:999px;border:3px solid var(--pin);background:var(--pin-bg,#fff) center/cover no-repeat;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#fff;font:900 italic 13px/1 -apple-system,BlinkMacSystemFont,sans-serif;}',
+    '.ms-pin .ms-pin-c.crest{background-size:72%;}',
+    '.ms-pin::after{content:"";position:absolute;left:14px;top:36px;border:6px solid transparent;border-top:9px solid var(--pin);}',
+    '.ms-pin.sel .ms-pin-c{box-shadow:0 0 0 3px var(--ms-surface),0 0 0 5px var(--pin);}',
+    '.ms-pin .ms-pin-n{position:absolute;right:-6px;top:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:var(--ms-ink);color:var(--ms-bg);font:800 10px/18px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;box-sizing:border-box;}',
     '.maplibregl-ctrl-attrib{font-size:10px;}',
   ].join('\n');
 }

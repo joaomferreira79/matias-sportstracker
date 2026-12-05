@@ -1,0 +1,108 @@
+import React from 'react';
+import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { Category } from '../model/types';
+import { CATEGORIES } from '../model/categories';
+
+// Identidade visual por fonte: foto (Tomás, Vasco), emblema (Benfica) ou
+// distintivo de texto (F1, outros). As imagens vêm do Matias Foot (cópias em
+// public/brand), servidas como URLs simples para funcionarem também nos
+// marcadores DOM do mapa.
+
+export const BRAND_IMG = {
+  tomas: '/brand/tomas.jpg',
+  vasco: '/brand/vasco.jpg',
+  benfica: '/brand/benfica.png',
+  sporting: '/brand/sporting.png',
+  stadium: '/brand/stadium.jpg',
+} as const;
+
+export interface BrandMark {
+  kind: 'photo' | 'crest' | 'text';
+  src?: string;
+  text?: string;
+}
+
+export function brandMark(category: Category): BrandMark {
+  switch (category) {
+    case 'tomas':
+      return { kind: 'photo', src: BRAND_IMG.tomas };
+    case 'vasco':
+      return { kind: 'photo', src: BRAND_IMG.vasco };
+    case 'benfica':
+      return { kind: 'crest', src: BRAND_IMG.benfica };
+    case 'f1':
+      return { kind: 'text', text: 'F1' };
+    default:
+      return { kind: 'text', text: '•' };
+  }
+}
+
+const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Emblema conhecido para um nome de equipa (só os clubes da família). */
+export function crestFor(team?: string): string | undefined {
+  if (!team) return undefined;
+  const n = norm(team);
+  if (/\bbenfica\b/.test(n)) return BRAND_IMG.benfica;
+  if (/\bsporting\b/.test(n) && !/braga|espinho|covilha/.test(n)) return BRAND_IMG.sporting;
+  return undefined;
+}
+
+/** Avatar circular: foto, emblema em fundo branco ou distintivo de texto. */
+export function Avatar({ category, size = 40, ring, style }: { category: Category; size?: number; ring?: string; style?: StyleProp<ViewStyle> }) {
+  const mark = brandMark(category);
+  const cat = CATEGORIES[category];
+  const base: ViewStyle = {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: ring ? Math.max(2, Math.round(size / 18)) : 0,
+    borderColor: ring ?? 'transparent',
+  };
+  if (mark.kind === 'photo') {
+    return (
+      <View style={[base, { backgroundColor: cat.solid }, style]}>
+        <Image source={{ uri: mark.src }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel={cat.label} />
+      </View>
+    );
+  }
+  if (mark.kind === 'crest') {
+    return (
+      <View style={[base, { backgroundColor: '#FFFFFF' }, style]}>
+        <Image source={{ uri: mark.src }} style={{ width: size * 0.72, height: size * 0.72 }} resizeMode="contain" accessibilityLabel={cat.label} />
+      </View>
+    );
+  }
+  return (
+    <View style={[base, { backgroundColor: category === 'f1' ? '#17171F' : cat.solid }, style]}>
+      <Text style={{ color: category === 'f1' ? '#FF4F1F' : '#FFFFFF', fontSize: size * 0.36, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.5 }}>
+        {mark.text}
+      </Text>
+    </View>
+  );
+}
+
+/** Emblema de clube num círculo branco (confrontos). Sem emblema conhecido → iniciais. */
+export function TeamCrest({ name, size = 44, outline }: { name: string; size?: number; outline?: boolean }) {
+  const src = crestFor(name);
+  const initials = name
+    .replace(/\b(fc|cf|sc|cd|ud|ad|gd|sad|sub-?\d+|b)\b/gi, '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0] ?? '')
+    .join('')
+    .toUpperCase();
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: outline ? 1 : 0, borderColor: 'var(--ms-hairline)' }}>
+      {src ? (
+        <Image source={{ uri: src }} style={{ width: size * 0.74, height: size * 0.74 }} resizeMode="contain" accessibilityLabel={name} />
+      ) : (
+        <Text style={{ color: '#3A3F47', fontSize: size * 0.34, fontWeight: '800' }}>{initials || '?'}</Text>
+      )}
+    </View>
+  );
+}
