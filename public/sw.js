@@ -5,13 +5,13 @@
  *   apresenta calendários antigos como se fossem actuais.
  * - Mosaicos do mapa: cache limitado, para o mapa ter fundo offline.
  */
-const VERSION = 'ms-v1';
+const VERSION = 'ms-v2';
 const SHELL = `${VERSION}-shell`;
 const TILES = `${VERSION}-tiles`;
 const MAX_TILES = 400;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icons/icon-192.png'])).catch(() => {}));
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/manifest.webmanifest?v=2', '/icons/icon-192.png?v=2'])).catch(() => {}));
   self.skipWaiting();
 });
 
