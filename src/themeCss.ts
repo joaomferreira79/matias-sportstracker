@@ -32,6 +32,8 @@ const LIGHT: Record<string, string> = {
   '--ms-cat-tomas': '#CC0000',
   '--ms-cat-vasco': '#008A4A',
   '--ms-cat-benfica': '#8E0F1C',
+  '--ms-cat-selecao': '#2F3FB0',
+  '--ms-hero-bg': 'linear-gradient(160deg, #0B1A2E 0%, #1556D6 62%, #12B5A8 120%)',
   '--ms-cat-f1': '#E8410C',
   '--ms-cat-other': '#5B6B8C',
 };
@@ -63,6 +65,8 @@ const DARK: Record<string, string> = {
   '--ms-cat-tomas': '#FF5A5F',
   '--ms-cat-vasco': '#2FD08A',
   '--ms-cat-benfica': '#E0606C',
+  '--ms-cat-selecao': '#8F9BFF',
+  '--ms-hero-bg': 'linear-gradient(160deg, #0B1A2E 0%, #0F2A5C 60%, #1556D6 125%)',
   '--ms-cat-f1': '#FF7A45',
   '--ms-cat-other': '#9AA8C7',
 };

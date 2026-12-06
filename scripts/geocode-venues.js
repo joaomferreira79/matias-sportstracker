@@ -57,6 +57,11 @@ const VENUES = [
   { id: 'afas-stadion', query: 'AFAS Stadion, Alkmaar', senior: ['AZ', 'AZ Alkmaar'], names: ['AFAS Stadion'] },
   { id: 'stelios-kyriakides', query: 'Stelios Kyriakides, Pafos', youth: ['Pafos FC'], senior: ['Pafos FC'], names: ['Stelios Kyriakides Stadium'] },
   { id: 'maksimir', query: 'Stadion Maksimir, Zagreb', senior: ['Dinamo Zagreb'], names: ['Stadion Maksimir'] },
+  // Mundial 2026 (Seleção): o feed fixtur.es só dá o nome curto do estádio.
+  { id: 'nrg-stadium', query: 'NRG Stadium, Houston', names: ['NRG Stadium', 'NRG'] },
+  { id: 'hard-rock-stadium', query: 'Hard Rock Stadium, Miami Gardens', names: ['Hard Rock Stadium', 'Hard Rock'] },
+  { id: 'bmo-field', query: 'BMO Field, Toronto', names: ['BMO Field'] },
+  { id: 'att-stadium', query: 'AT&T Stadium, Arlington', names: ['AT&T Stadium', 'AT&T'] },
 ];
 
 const ACCEPT = new Set(['stadium', 'pitch', 'sports_centre', 'track', 'sports_hall']);

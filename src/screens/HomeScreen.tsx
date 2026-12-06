@@ -19,10 +19,11 @@ import { Avatar, BRAND_IMG, TeamCrest } from '../components/Brand';
 import { useGo } from '../navigation';
 
 const ALL = { categories: CATEGORY_ORDER, hiddenCompetitions: [], sessionTypes: F1_SESSION_ORDER };
-const SOURCES: Category[] = ['tomas', 'vasco', 'benfica', 'f1'];
+const SOURCES: Category[] = ['tomas', 'vasco', 'benfica', 'selecao', 'f1'];
 const WHITE = '#FFFFFF';
 const WHITE_70 = 'rgba(255,255,255,0.72)';
 const WHITE_20 = 'rgba(255,255,255,0.2)';
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "HOJE · 11:00", "AMANHÃ · 15:30" ou "SÁB 13 DEZ · 20:15". */
 function whenBadge(ev: SportEvent, tz: string, now: Date, today: string): string {
@@ -74,20 +75,23 @@ export default function HomeScreen() {
       title="Matias Sports"
       customHead={(top) => (
         <View style={hs.hero}>
-          <Image source={{ uri: BRAND_IMG.stadium }} style={StyleSheet.absoluteFill} resizeMode="cover" blurRadius={2} />
-          <View style={hs.heroShade} />
+          <View style={hs.heroPitch} />
+          <View style={hs.heroChecks} />
+          <Image source={{ uri: BRAND_IMG.mark }} style={hs.heroPin} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
           <View style={hs.heroFade} />
           <View style={[hs.heroInner, { paddingTop: top + SPACE.md }]}>
             <View style={hs.heroTop}>
-              <Text style={hs.heroDate}>{formatDayLong(today).toUpperCase()}</Text>
+              <Image source={{ uri: BRAND_IMG.mark }} style={hs.brandMark} resizeMode="contain" />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={hs.brandName} accessibilityRole="header">
+                  Matias Sports
+                </Text>
+                <Text style={hs.heroDate}>{capitalize(formatDayLong(today))}</Text>
+              </View>
               <Pressable onPress={() => go.newEvent()} style={({ pressed }) => [hs.plus, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Novo evento" hitSlop={8}>
                 <Icon name="plus" size={20} color={WHITE} />
               </Pressable>
             </View>
-            <Text style={hs.brandSmall}>MATIAS</Text>
-            <Text style={hs.brandBig} accessibilityRole="header">
-              SPORTS
-            </Text>
             {soonConflicts.length ? (
               <Pressable onPress={openConflicts} style={({ pressed }) => [hs.conflictPill, pressed && { opacity: 0.8 }]} accessibilityRole="button">
                 <View style={hs.conflictDot} />
@@ -400,15 +404,19 @@ function WeekStrip({ events, tz, today, onDay, conflictIds }: { events: SportEve
 }
 
 const hs = StyleSheet.create({
-  hero: { position: 'relative', overflow: 'hidden', backgroundColor: '#0E1116', marginBottom: SPACE.sm },
-  heroShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8,10,14,0.55)' },
-  heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 90, backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0), var(--ms-bg))` } as object,
+  // Hero próprio na paleta Frio do ícone: gradiente azul-noite → cobalto (→ turquesa no claro),
+  // com o motivo do pin (relvado às riscas, xadrez) em baixa opacidade.
+  hero: { position: 'relative', overflow: 'hidden', backgroundColor: '#0B1A2E', backgroundImage: 'var(--ms-hero-bg)', marginBottom: SPACE.sm } as object,
+  heroPitch: { position: 'absolute', top: 0, right: 0, width: '62%', height: '58%', opacity: 0.5, backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.07) 0 22px, rgba(255,255,255,0) 22px 44px)', maskImage: 'linear-gradient(200deg, #000 20%, transparent 75%)', WebkitMaskImage: 'linear-gradient(200deg, #000 20%, transparent 75%)' } as object,
+  heroChecks: { position: 'absolute', top: 0, left: 0, width: 120, height: 110, opacity: 0.07, backgroundImage: 'conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0)', backgroundSize: '22px 22px', maskImage: 'linear-gradient(135deg, #000 10%, transparent 70%)', WebkitMaskImage: 'linear-gradient(135deg, #000 10%, transparent 70%)' } as object,
+  heroPin: { position: 'absolute', right: -46, top: 18, width: 190, height: 275, opacity: 0.16, transform: [{ rotate: '12deg' }] },
+  heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 70, backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0), var(--ms-bg))` } as object,
   heroInner: { paddingHorizontal: SPACE.lg, paddingBottom: SPACE.lg },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroDate: { ...LABEL_TEXT, color: WHITE_70 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, marginBottom: SPACE.sm },
+  brandMark: { width: 30, height: 43 },
+  brandName: { color: WHITE, fontSize: 24, fontWeight: '800', letterSpacing: -0.4, lineHeight: 28 },
+  heroDate: { color: WHITE_70, fontSize: 13, fontWeight: '600', marginTop: 1 },
   plus: { width: 38, height: 38, borderRadius: 19, backgroundColor: WHITE_20, alignItems: 'center', justifyContent: 'center' },
-  brandSmall: { marginTop: SPACE.md, color: WHITE, fontSize: 15, fontWeight: '800', letterSpacing: 9, textAlign: 'center', paddingLeft: 9 },
-  brandBig: { color: WHITE, fontSize: 46, fontWeight: '900', letterSpacing: 12, textAlign: 'center', paddingLeft: 12, lineHeight: 52 },
   conflictPill: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACE.sm, paddingHorizontal: 12, paddingVertical: 6, borderRadius: RADIUS.pill, backgroundColor: 'rgba(240,180,41,0.22)', borderWidth: 1, borderColor: 'rgba(240,180,41,0.6)' },
   conflictDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#F0B429' },
   conflictPillText: { color: WHITE, fontSize: 12, fontWeight: '700' },

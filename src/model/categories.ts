@@ -20,11 +20,12 @@ export const CATEGORIES: Record<Category, CategoryMeta> = {
   tomas: { id: 'tomas', label: 'Tomás', short: 'TOM', color: 'var(--ms-cat-tomas)', hex: '#CC0000', solid: '#CC0000' },
   vasco: { id: 'vasco', label: 'Vasco', short: 'VAS', color: 'var(--ms-cat-vasco)', hex: '#00A859', solid: '#00A859' },
   benfica: { id: 'benfica', label: 'Benfica', short: 'SLB', color: 'var(--ms-cat-benfica)', hex: '#8E0F1C', solid: '#7A0C18' },
+  selecao: { id: 'selecao', label: 'Seleção', short: 'POR', color: 'var(--ms-cat-selecao)', hex: '#2F3FB0', solid: '#1F2A7A' },
   f1: { id: 'f1', label: 'Fórmula 1', short: 'F1', color: 'var(--ms-cat-f1)', hex: '#FF4F1F', solid: '#17171F' },
   other: { id: 'other', label: 'Outros', short: 'OUT', color: 'var(--ms-cat-other)', hex: '#5B6B8C', solid: '#3E4A66' },
 };
 
-export const CATEGORY_ORDER: Category[] = ['tomas', 'vasco', 'benfica', 'f1', 'other'];
+export const CATEGORY_ORDER: Category[] = ['tomas', 'vasco', 'benfica', 'selecao', 'f1', 'other'];
 
 export const F1_SESSIONS: Record<F1SessionType, { label: string; short: string; minutes: number }> = {
   FP1: { label: 'Treino Livre 1', short: 'TL1', minutes: 60 },
@@ -42,6 +43,7 @@ export const SOURCE_LABEL: Record<SourceId, string> = {
   tomas: 'Tomás',
   vasco: 'Vasco',
   benfica: 'Benfica',
+  selecao: 'Seleção Nacional',
   f1: 'Fórmula 1',
   manual: 'Eventos manuais',
 };

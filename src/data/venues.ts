@@ -35,6 +35,11 @@ for (const v of Object.values((data as { venues: Record<string, VenueRecord> }).
   for (const t of v.youth) byYouth.set(normName(t), v);
 }
 
+/** Nome curado do recinto (p.ex. "NRG" → "NRG Stadium"), se for conhecido. */
+export function canonicalVenueName(name?: string | null): string | undefined {
+  return name ? byName.get(normName(name))?.name : undefined;
+}
+
 export interface ResolvedLocation {
   venue?: string;
   lat?: number;

@@ -13,13 +13,17 @@ export const BRAND_IMG = {
   vasco: '/brand/vasco.jpg',
   benfica: '/brand/benfica.png',
   sporting: '/brand/sporting.png',
-  stadium: '/brand/stadium.jpg',
+  /** Marca própria (pin do ícone, paleta Frio), sem fundo. */
+  mark: '/brand/mark.svg',
 } as const;
 
 export interface BrandMark {
   kind: 'photo' | 'crest' | 'text';
   src?: string;
   text?: string;
+  /** Distintivo de texto: fundo e cor do texto (por omissão, cor sólida da fonte e branco). */
+  bg?: string;
+  ink?: string;
 }
 
 export function brandMark(category: Category): BrandMark {
@@ -31,7 +35,10 @@ export function brandMark(category: Category): BrandMark {
     case 'benfica':
       return { kind: 'crest', src: BRAND_IMG.benfica };
     case 'f1':
-      return { kind: 'text', text: 'F1' };
+      return { kind: 'text', text: 'F1', bg: '#17171F', ink: '#FF4F1F' };
+    case 'selecao':
+      // Distintivo próprio (sem o emblema da FPF): "PT" dourado sobre índigo.
+      return { kind: 'text', text: 'PT', bg: '#1F2A7A', ink: '#F2C14E' };
     default:
       return { kind: 'text', text: '•' };
   }
@@ -77,8 +84,8 @@ export function Avatar({ category, size = 40, ring, style }: { category: Categor
     );
   }
   return (
-    <View style={[base, { backgroundColor: category === 'f1' ? '#17171F' : cat.solid }, style]}>
-      <Text style={{ color: category === 'f1' ? '#FF4F1F' : '#FFFFFF', fontSize: size * 0.36, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.5 }}>
+    <View style={[base, { backgroundColor: mark.bg ?? cat.solid }, style]}>
+      <Text style={{ color: mark.ink ?? '#FFFFFF', fontSize: size * 0.36, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.5 }}>
         {mark.text}
       </Text>
     </View>

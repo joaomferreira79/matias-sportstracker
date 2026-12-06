@@ -10,7 +10,7 @@ import { relativeTime, useNow } from '../components/SyncStatus';
 import { Icon } from '../components/Icon';
 import { useGo } from '../navigation';
 
-const SOURCE_NAME: Record<RemoteSource, string> = { tomas: 'Tomás', vasco: 'Vasco', benfica: 'SL Benfica', f1: 'Fórmula 1' };
+const SOURCE_NAME: Record<RemoteSource, string> = { tomas: 'Tomás', vasco: 'Vasco', benfica: 'SL Benfica', selecao: 'Seleção Nacional', f1: 'Fórmula 1' };
 
 function deviceTz(): string {
   try {

@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { SourceId, SourceState, SportEvent } from '../model/types';
-import { fetchMatiasFoot } from '../data/adapters/matiasFoot';
+import { dropExcludedCompetitions, fetchMatiasFoot } from '../data/adapters/matiasFoot';
 import { fetchBenfica } from '../data/adapters/benfica';
+import { fetchSelecao } from '../data/adapters/selecao';
 import { fetchF1 } from '../data/adapters/f1';
 import { mergeSourceEvents } from '../utils/sync';
 import { DEFAULT_TZ } from '../utils/time';
@@ -11,7 +12,7 @@ import { KEYS, readJson, writeJson } from './storage';
 // manuais e preferências persistentes (fontes seguidas, fuso, escondidos).
 
 export type RemoteSource = Exclude<SourceId, 'manual'>;
-export const REMOTE_SOURCES: RemoteSource[] = ['tomas', 'vasco', 'benfica', 'f1'];
+export const REMOTE_SOURCES: RemoteSource[] = ['tomas', 'vasco', 'benfica', 'selecao', 'f1'];
 
 // Intervalos mínimos entre sincronizações automáticas (o botão "Actualizar"
 // ignora-os). Mantêm os pedidos às fontes no mínimo.
@@ -19,6 +20,7 @@ const SYNC_TTL_MS: Record<RemoteSource, number> = {
   tomas: 30 * 60000,
   vasco: 30 * 60000,
   benfica: 3 * 3600000,
+  selecao: 3 * 3600000,
   f1: 6 * 3600000,
 };
 
@@ -26,6 +28,7 @@ const FETCHERS: Record<RemoteSource, (signal: AbortSignal) => Promise<{ events: 
   tomas: (s) => fetchMatiasFoot('tomas', s),
   vasco: (s) => fetchMatiasFoot('vasco', s),
   benfica: (s) => fetchBenfica(s),
+  selecao: (s) => fetchSelecao(s),
   f1: (s) => fetchF1(s),
 };
 
@@ -38,7 +41,7 @@ export interface Prefs {
 }
 
 const DEFAULT_PREFS: Prefs = {
-  enabled: { tomas: true, vasco: true, benfica: true, f1: true },
+  enabled: { tomas: true, vasco: true, benfica: true, selecao: true, f1: true },
   timezone: DEFAULT_TZ,
   hiddenIds: [],
   unfollowedCompetitions: [],
@@ -50,10 +53,13 @@ type Sources = Record<RemoteSource, SourceState>;
 
 function loadSources(): Sources {
   const saved = readJson<Partial<Sources>>(KEYS.sources, {});
+  // Caches antigas podem ainda ter jogos de competições entretanto excluídas.
+  const mf = (s?: SourceState): SourceState => (s ? { ...s, events: dropExcludedCompetitions(s.events) } : EMPTY_SOURCE);
   return {
-    tomas: saved.tomas ?? EMPTY_SOURCE,
-    vasco: saved.vasco ?? EMPTY_SOURCE,
+    tomas: mf(saved.tomas),
+    vasco: mf(saved.vasco),
     benfica: saved.benfica ?? EMPTY_SOURCE,
+    selecao: saved.selecao ?? EMPTY_SOURCE,
     f1: saved.f1 ?? EMPTY_SOURCE,
   };
 }
@@ -114,7 +120,7 @@ export function EventsProvider({ children }: { children: React.ReactNode }) {
       setSources((all) => ({
         ...all,
         [src]: {
-          events: mergeSourceEvents(all[src].events, r.events),
+          events: dropExcludedCompetitions(mergeSourceEvents(all[src].events, r.events)),
           lastSync: attempt,
           lastAttempt: attempt,
           error: null,
@@ -235,7 +241,7 @@ export function EventsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearCache = useCallback(() => {
-    setSources({ tomas: EMPTY_SOURCE, vasco: EMPTY_SOURCE, benfica: EMPTY_SOURCE, f1: EMPTY_SOURCE });
+    setSources({ tomas: EMPTY_SOURCE, vasco: EMPTY_SOURCE, benfica: EMPTY_SOURCE, selecao: EMPTY_SOURCE, f1: EMPTY_SOURCE });
     setTimeout(() => sync(undefined, true), 0);
   }, [sync]);
 

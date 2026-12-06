@@ -259,9 +259,9 @@ export function DayList({
 export const st = StyleSheet.create({
   card: { flexDirection: 'row', backgroundColor: SURFACE, borderRadius: RADIUS.md, overflow: 'hidden', borderWidth: 1, borderColor: 'transparent', ...CARD_SHADOW },
   bar: { width: 6 },
-  timeCol: { width: 64, paddingVertical: SPACE.md, paddingLeft: SPACE.md, gap: 2 },
+  timeCol: { width: 70, paddingVertical: SPACE.md, paddingLeft: SPACE.md, paddingRight: SPACE.md, gap: 2 },
   dayLabel: { ...LABEL_TEXT, fontSize: 9, color: LABEL },
-  time: { fontSize: 17, fontWeight: '800', color: INK, fontVariant: ['tabular-nums'] },
+  time: { fontSize: 14, fontWeight: '700', color: INK, fontVariant: ['tabular-nums'], lineHeight: 20 },
   timeTbc: { fontSize: 12, color: 'var(--ms-warn-ink)', fontWeight: '800', letterSpacing: 0.4 },
   localTime: { fontSize: 10, color: LABEL, fontWeight: '600' },
   strike: { textDecorationLine: 'line-through', color: MUTED },

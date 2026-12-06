@@ -100,8 +100,8 @@ function pinElement(pin: Pin, selected: boolean, conflict: boolean): HTMLButtonE
   const c = document.createElement('div');
   c.className = mark.kind === 'crest' ? 'ms-pin-c crest' : 'ms-pin-c';
   if (mark.kind === 'text') {
-    c.style.background = pin.category === 'f1' ? '#17171F' : cat.solid;
-    c.style.color = pin.category === 'f1' ? cat.hex : '#FFFFFF';
+    c.style.background = mark.bg ?? cat.solid;
+    c.style.color = mark.ink ?? '#FFFFFF';
     c.textContent = mark.text ?? '';
   } else {
     c.style.background = `${mark.kind === 'crest' ? '#FFFFFF' : cat.solid} url(${mark.src}) center/${mark.kind === 'crest' ? '72%' : 'cover'} no-repeat`;

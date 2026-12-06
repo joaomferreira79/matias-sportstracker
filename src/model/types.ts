@@ -2,8 +2,8 @@
 // eventos manuais) são normalizadas para `SportEvent`; o calendário, o mapa,
 // a Home e os conflitos só conhecem este tipo.
 
-export type Category = 'tomas' | 'vasco' | 'benfica' | 'f1' | 'other';
-export type SourceId = 'tomas' | 'vasco' | 'benfica' | 'f1' | 'manual';
+export type Category = 'tomas' | 'vasco' | 'benfica' | 'selecao' | 'f1' | 'other';
+export type SourceId = 'tomas' | 'vasco' | 'benfica' | 'selecao' | 'f1' | 'manual';
 export type Sport = 'football' | 'f1' | 'tennis' | 'motogp' | 'basketball' | 'cycling' | 'other';
 
 export type EventKind =
@@ -35,7 +35,7 @@ export interface Participant {
 }
 
 export interface SportEvent {
-  /** Identificador interno estável (`mf:…`, `benfica:…`, `f1:…`, `manual:…`). */
+  /** Identificador interno estável (`mf:…`, `benfica:…`, `selecao:…`, `f1:…`, `manual:…`). */
   id: string;
   source: SourceId;
   /** Identificador na fonte externa (id zerozero, UID do ICS, época-ronda). */

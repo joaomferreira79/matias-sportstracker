@@ -67,6 +67,42 @@ function isTeam(name: string, team: string): boolean {
   return n === t || n.startsWith(t + ' ');
 }
 
+// ── Competições excluídas por jogador ───────────────────────────────────────
+// Configuração no código: os jogos destas competições não entram na app
+// (Início, calendário, mapa, conflitos). Compara pelo id da edição no
+// zerozero ou pelo nome normalizado (nome oficial e o que a MF usa).
+export interface ExcludedCompetition {
+  id?: string;
+  names: string[];
+}
+
+export const EXCLUDED_COMPETITIONS: Record<'tomas' | 'vasco', ExcludedCompetition[]> = {
+  tomas: [],
+  vasco: [
+    {
+      // zerozero edição 220208, "I Divisão Sub-17 Série 2"; na MF "I Div. Sub17 - Série 2".
+      id: '220208',
+      names: ['Campeonato Nacional Sub17 - I Divisão', 'I Div. Sub17 - Série 2', 'I Divisão Sub-17 Série 2'],
+    },
+  ],
+};
+
+export function isExcludedCompetition(
+  player: string,
+  comp: { id?: string; name?: string },
+  config: Record<string, ExcludedCompetition[]> = EXCLUDED_COMPETITIONS
+): boolean {
+  const rules = config[player];
+  if (!rules?.length) return false;
+  const name = comp.name ? normName(comp.name) : '';
+  return rules.some((r) => (!!r.id && r.id === comp.id) || (!!name && r.names.some((n) => normName(n) === name)));
+}
+
+/** Remove os eventos de competições excluídas (também limpa caches antigas). */
+export function dropExcludedCompetitions(events: SportEvent[]): SportEvent[] {
+  return events.filter((e) => !isExcludedCompetition(e.source, { id: e.competitionId, name: e.competition }));
+}
+
 export function mfGameToEvent(
   g: MfGame,
   player: MfPlayer,
@@ -140,7 +176,7 @@ export async function fetchMatiasFoot(
   const syncedAt = new Date().toISOString();
   const byId = new Map<string, SportEvent>();
   let upstream = 0;
-  const comps = player.competitions.filter((c) => /^\d+$/.test(c.id));
+  const comps = player.competitions.filter((c) => /^\d+$/.test(c.id) && !isExcludedCompetition(player.id, c));
   const results = await Promise.all(
     comps.map((c) =>
       getJson<{ data: MfGame[]; updatedAt?: number }>(`${MF_BASE}/api/calendar/${player.id}/${c.id}`, signal).then((r) => ({ c, r }))

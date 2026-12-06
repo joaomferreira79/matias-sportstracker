@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { addDays, dateKeyInTz, startOfWeek, timeInTz, weekendRange, zonedToUtc } from '../src/utils/time';
 import { raceToEvents, type JRace } from '../src/data/adapters/f1';
 import { icsToEvents, parseIcs, parseSummary } from '../src/data/adapters/benfica';
-import { mfGameToEvent, MF_FALLBACK_PLAYERS } from '../src/data/adapters/matiasFoot';
+import { dropExcludedCompetitions, isExcludedCompetition, mfGameToEvent, MF_FALLBACK_PLAYERS } from '../src/data/adapters/matiasFoot';
+import { countryPt, selecaoToEvents } from '../src/data/adapters/selecao';
+import { createRequire } from 'node:module';
 import { findConflicts } from '../src/utils/conflicts';
 import { findDuplicates, mergeSourceEvents } from '../src/utils/sync';
 import { groupByDay, selectEvents } from '../src/utils/select';
@@ -278,5 +280,61 @@ describe('sincronização e duplicados', () => {
     const manual = ev('Benfica vs Porto', 'other', '2027-02-28T20:00:00Z', 120);
     expect(findDuplicates(manual, [imported], LIS)).toHaveLength(1);
     expect(findDuplicates({ ...manual, start: '2027-02-28T10:00:00Z' }, [imported], LIS)).toHaveLength(0);
+  });
+});
+
+describe('Vasco: competições excluídas', () => {
+  const vasco = MF_FALLBACK_PLAYERS[1];
+  const [ii, i] = vasco.competitions;
+  const game = { id: '9', date: '2026-12-13', time: '11:00', homeTeam: 'Sporting', awayTeam: 'Nacional', isTeamGame: true, venue: '' };
+
+  it('exclui a I Divisão Sub17 só para o Vasco, por id ou nome', () => {
+    expect(isExcludedCompetition('vasco', i)).toBe(true);
+    expect(isExcludedCompetition('vasco', { name: 'Campeonato Nacional Sub17 - I Divisão' })).toBe(true);
+    expect(isExcludedCompetition('vasco', ii)).toBe(false);
+    expect(isExcludedCompetition('tomas', i)).toBe(false);
+  });
+
+  it('remove os jogos dessa competição (também de caches antigas)', () => {
+    const out = dropExcludedCompetitions([mfGameToEvent(game, vasco, i, 'x'), mfGameToEvent({ ...game, id: '10' }, vasco, ii, 'x')]);
+    expect(out.map((e) => e.id)).toEqual(['mf:vasco:10']);
+  });
+});
+
+describe('Seleção (iCalendar)', () => {
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'BEGIN:VEVENT', 'UID:a1', 'DTSTART:20270327T194500Z', 'SUMMARY:Netherlands - Portugal', 'END:VEVENT',
+    // Duplicado do mesmo jogo (outro UID, sem resultado vs com resultado)
+    'BEGIN:VEVENT', 'UID:d1', 'DTSTART:20270604T170000Z', 'SUMMARY:Portugal - Germany', 'LAST-MODIFIED:20270601T000000Z', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:d2', 'DTSTART:20270604T171000Z', 'SUMMARY:Portugal - Germany (2 - 1)', 'LAST-MODIFIED:20270602T000000Z', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:w1', 'DTSTART:20270617T170000Z', 'SUMMARY:Portugal - Spain', 'LOCATION:NRG', 'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+  const req = createRequire(import.meta.url);
+  const { annotate, uidMap } = req('../api/selecao.js');
+  const comps = uidMap([
+    ['UID:a1\nUID:d1', 'Liga das Nações'],
+    ['UID:w1', 'Mundial 2026'],
+  ]);
+  const events = selecaoToEvents(parseIcs(annotate(ics, comps)), 'x', new Date('2027-01-01T00:00:00Z'));
+
+  it('anota a competição, traduz o adversário e elimina duplicados', () => {
+    expect(events).toHaveLength(3);
+    const nl = events.find((e) => e.id === 'selecao:a1')!;
+    expect(nl.competition).toBe('Liga das Nações');
+    expect(nl.opponent).toBe(countryPt('Netherlands'));
+    expect(nl.homeAway).toBe('away');
+    const de = events.find((e) => e.opponent === countryPt('Germany'))!;
+    expect(de.result).toBe('2-1');
+    expect(de.competition).toBe('Liga das Nações');
+  });
+
+  it('só usa coordenadas de recintos curados', () => {
+    expect(events.find((e) => e.id === 'selecao:a1')!.lat).toBeUndefined();
+    const wc = events.find((e) => e.id === 'selecao:w1')!;
+    expect(wc.competition).toBe('Mundial 2026');
+    expect(wc.lat).toBeCloseTo(29.68, 1);
+    expect(wc.venue).toBe('NRG Stadium');
   });
 });

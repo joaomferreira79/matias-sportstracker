@@ -22,6 +22,8 @@ export interface IcsEvent {
   location?: string;
   status?: string;
   lastModified?: string;
+  /** Anotação do nosso proxy (`api/selecao.js`): nome da competição. */
+  competition?: string;
 }
 
 function unescapeText(s: string): string {
@@ -71,13 +73,16 @@ export function parseIcs(text: string): IcsEvent[] {
       case 'LAST-MODIFIED':
         cur.lastModified = value.trim();
         break;
+      case 'X-MS-COMPETITION':
+        cur.competition = unescapeText(value) || undefined;
+        break;
     }
   }
   return out;
 }
 
 /** "20261205T153000Z" → ISO; "20261205" → "2026-12-05". */
-function icsDateTimeToIso(v: string): string | null {
+export function icsDateTimeToIso(v: string): string | null {
   const m = v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/);
   if (!m) return null;
   const [, y, mo, d, h, mi, s, z] = m;
