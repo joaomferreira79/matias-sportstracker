@@ -155,18 +155,14 @@ export default function HomeScreen() {
           {HOME_SOURCES.filter((c) => c === 'other' || prefs.enabled[c as keyof typeof prefs.enabled]).map((c) => {
             const next = nextBy.get(c);
             const ring = hasEventThisWeek(next, tz, today);
-            const sub = next ? shortNext(next, tz, today) : c === 'f1' ? 'Pausa' : '—';
-            const subLabel = next ? sub : c === 'f1' ? 'fora de época' : 'sem jogos marcados';
+            const subLabel = next ? shortNext(next, tz, today) : c === 'f1' ? 'fora de época' : 'sem jogos marcados';
             return (
-              <Pressable key={c} onPress={() => go.source(c)} style={({ pressed }) => [hs.av, pressed && { opacity: 0.7 }]} accessibilityRole="button"               accessibilityLabel={`${SOURCE_SHORT[c]}: ${subLabel}`}>
+              <Pressable key={c} onPress={() => go.source(c)} style={({ pressed }) => [hs.av, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={`${SOURCE_SHORT[c]}: ${subLabel}`}>
                 <View style={[hs.ring, { borderColor: ring ? CATEGORIES[c].color : 'transparent' }, !next && { opacity: 0.5 }]}>
-                                <Avatar category={c} size={48} />
+                  <Avatar category={c} size={48} />
                 </View>
-                <Text style={[hs.avName, !next && { color: MUTED }]} numberOfLines={1}>
+                <Text style={hs.avName} numberOfLines={1}>
                   {SOURCE_SHORT[c]}
-                </Text>
-                <Text style={hs.avNext} numberOfLines={1}>
-                  {sub}
                 </Text>
               </Pressable>
             );
@@ -420,7 +416,6 @@ const hs = StyleSheet.create({
   ring: { width: 56, height: 56, borderRadius: 28, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center', borderColor: 'transparent' },
   add: { width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderStyle: 'dashed', borderColor: MUTED, alignItems: 'center', justifyContent: 'center' },
   avName: { fontSize: 13, fontWeight: '600', color: INK, marginTop: 6 },
-  avNext: { fontSize: 13, color: MUTED, marginTop: 1 },
   pad: { paddingHorizontal: SPACE.lg },
   weekend: {
     flexDirection: 'row',
