@@ -54,10 +54,41 @@ export function f1FlagOf(ev: SportEvent): string | undefined {
 
 /** "GP da Austrália" a partir de "Australian GP"; sem correspondência, o nome original. */
 export function f1GpNamePt(gp: string, ev: SportEvent): string {
+  if (/^GP\s/.test(gp)) return gp;
   if (CITY_GP[gp]) return CITY_GP[gp];
   const c = countryOf(ev);
   // Só pelo país quando o nome é o do país (evita "Bahrain GP in Malaysia" → Malásia).
   return c && !/ in /.test(gp) ? c.gp : gp;
+}
+
+/** Nome do GP em português, a partir de uma sessão ("Qualificação · Australian GP") ou do GP-pai. */
+export function gpNamePt(ev: SportEvent): string | null {
+  const raw = ev.kind === 'session' ? ev.title.split(' · ').slice(1).join(' · ') : ev.kind === 'gp' ? ev.title : '';
+  return raw ? f1GpNamePt(raw, ev) : null;
+}
+
+export type TvItem = { type: 'event'; event: SportEvent } | { type: 'gp'; parentId: string; title: string; sessions: SportEvent[] };
+
+/**
+ * Lista "Na TV": as sessões do mesmo GP juntam-se numa só linha, na posição
+ * da primeira (a próxima). Eventos já ordenados por data.
+ */
+export function groupTv(events: SportEvent[]): TvItem[] {
+  const out: TvItem[] = [];
+  const at = new Map<string, number>();
+  for (const e of events) {
+    if (e.kind === 'session' && e.parentId) {
+      const i = at.get(e.parentId);
+      if (i !== undefined) {
+        (out[i] as Extract<TvItem, { type: 'gp' }>).sessions.push(e);
+        continue;
+      }
+      at.set(e.parentId, out.length);
+      out.push({ type: 'gp', parentId: e.parentId, title: gpNamePt(e) ?? e.title, sessions: [e] });
+    } else out.push({ type: 'event', event: e });
+  }
+  // Um GP com uma só sessão na janela fica como linha normal.
+  return out.map((it) => (it.type === 'gp' && it.sessions.length === 1 ? { type: 'event', event: it.sessions[0] } : it));
 }
 
 /** Sessões do mesmo fim-de-semana do GP, por ordem. */

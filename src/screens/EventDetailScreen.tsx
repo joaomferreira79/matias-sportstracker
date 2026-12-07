@@ -61,7 +61,7 @@ export default function EventDetailScreen() {
   const visible = events.some((e) => e.id === ev.id);
 
 
-  const kicker = ev.kind === 'session' && parent ? parent.title : ev.competition;
+  const kicker = ev.kind === 'session' && parent ? eventHeadline(parent) : ev.competition;
   const title = ev.kind === 'session' && ev.sessionType ? F1_SESSIONS[ev.sessionType].label : eventHeadline(ev);
   const sides = matchSides(ev);
   const finished = ev.status === 'finished' && ev.result;
@@ -199,7 +199,7 @@ export default function EventDetailScreen() {
               <Card padded={false} onPress={() => go.event(parent.id)}>
                 <View style={ds.parentRow}>
                   <View style={{ flex: 1 }}>
-                    <Text style={ds.parentTitle}>{parent.title}</Text>
+                    <Text style={ds.parentTitle}>{eventHeadline(parent)}</Text>
                     <Text style={ds.parentDetail}>
                       {siblings.length} sessões{parent.sprintWeekend ? ' · formato sprint' : ''}
                     </Text>

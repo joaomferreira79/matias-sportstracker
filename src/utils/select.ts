@@ -1,5 +1,6 @@
 import type { Category, F1SessionType, SportEvent } from '../model/types';
 import { compareEvents, eventDay, eventEndDay } from './events';
+import { gpNamePt } from './f1';
 
 // Selector único para calendário e mapa: os dois ecrãs recebem exactamente o
 // mesmo conjunto de eventos para os mesmos filtros. É isto que garante que
@@ -66,7 +67,7 @@ export function groupByDay(events: SportEvent[], tz: string): DayGroup[] {
           continue;
         }
         gpIndex.set(e.parentId, items.length);
-        items.push({ type: 'gp', parentId: e.parentId, title: e.title.split(' · ').slice(1).join(' · ') || e.title, sessions: [e] });
+        items.push({ type: 'gp', parentId: e.parentId, title: gpNamePt(e) ?? e.title, sessions: [e] });
       } else {
         items.push({ type: 'event', event: e });
       }

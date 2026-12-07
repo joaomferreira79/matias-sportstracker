@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SportEvent } from '../model/types';
 import { CATEGORIES, F1_SESSIONS, STATUS_LABEL, categoryStripe } from '../model/categories';
 import { eventTime } from '../utils/events';
+import { gpNamePt } from '../utils/f1';
 import type { Leg } from '../utils/plan';
 import { ALERT, CARD_SHADOW, INK, MUTED, RADIUS, SPACE, SURFACE } from '../theme';
 import { Pill } from './ui';
@@ -32,7 +33,8 @@ export function statusText(ev: SportEvent): string | null {
 export function eventHeadline(ev: SportEvent): string {
   if (ev.kind === 'session' && ev.sessionType) return F1_SESSIONS[ev.sessionType].label;
   const sides = matchSides(ev);
-  return sides ? `${sides[0]} – ${sides[1]}` : ev.title;
+  if (sides) return `${sides[0]} – ${sides[1]}`;
+  return ev.kind === 'gp' ? gpNamePt(ev) ?? ev.title : ev.title;
 }
 
 /** Título para linhas soltas: as sessões de F1 levam o nome do GP. */
@@ -47,9 +49,9 @@ export function matchSides(ev: SportEvent): [string, string] | null {
   return ev.homeAway === 'home' ? [ev.team, ev.opponent] : [ev.opponent, ev.team];
 }
 
-/** Nome do Grande Prémio a partir do título da sessão ("Qualificação · GP de Abu Dhabi"). */
+/** Nome do Grande Prémio, em português, a partir do título da sessão ("Qualificação · Australian GP" → "GP da Austrália"). */
 export function gpNameOf(ev: SportEvent): string | null {
-  return ev.kind === 'session' ? ev.title.split(' · ').slice(1).join(' · ') || null : null;
+  return ev.kind === 'session' ? gpNamePt(ev) : null;
 }
 
 /** "Campus Seixal", "Estádio da Luz (aprox.)" ou null. */
@@ -126,16 +128,17 @@ export function VouCard({
   );
 }
 
-export function VejoRow({ ev, tz, onPress }: { ev: SportEvent; tz: string; onPress: () => void }) {
+export function VejoRow({ ev, tz, onPress, title }: { ev: SportEvent; tz: string; onPress: () => void; title?: string }) {
   const time = eventTime(ev, tz);
   const status = statusText(ev);
   const dimmed = ev.status === 'cancelled' || ev.status === 'postponed';
+  const line = title ?? eventLine(ev);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${CATEGORIES[ev.category].label}: ${eventLine(ev)}, na TV`} style={({ pressed }) => [st.vejo, pressed && { opacity: 0.6 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${CATEGORIES[ev.category].label}: ${line}, na TV`} style={({ pressed }) => [st.vejo, pressed && { opacity: 0.6 }]}>
       <Text style={st.vejoTime}>{time ?? '—'}</Text>
       <Avatar category={ev.category} size={20} />
       <Text style={[st.vejoTitle, dimmed && st.strike]} numberOfLines={1}>
-        {eventLine(ev)}
+        {line}
         {status ? <Text style={{ color: dimmed ? ALERT : MUTED }}>{`  ${status}`}</Text> : null}
       </Text>
       <Text style={st.tv}>TV</Text>

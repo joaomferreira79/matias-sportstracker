@@ -11,7 +11,7 @@ import { compareEvents, eventDay, eventTime, isUpcoming, listable } from '../uti
 import { countdown } from '../utils/countdown';
 import { addDays, formatDayMedium, timeInTz, weekendRange, WEEKDAYS_LONG, weekdayOf } from '../utils/time';
 import { HOME_SOURCES, SOURCE_SHORT, hasEventThisWeek, heroSlides, shortNext, upcomingOf } from '../utils/sources';
-import { f1FlagOf, f1GpNamePt, gpSessions } from '../utils/f1';
+import { f1FlagOf, f1GpNamePt, gpSessions, groupTv } from '../utils/f1';
 import { F1_SESSIONS } from '../model/categories';
 import { ALERT, BG, HAIRLINE, INK, MUTED, RADIUS, SPACE, SURFACE } from '../theme';
 import { Avatar, BRAND_IMG, TeamCrest } from '../components/Brand';
@@ -61,10 +61,11 @@ export default function HomeScreen() {
     () =>
       events
         .filter((e) => listable(e) && e.status !== 'cancelled' && attendanceOf(e, s) === 'vejo' && isUpcoming(e, now, tz, today) && eventDay(e, tz) <= horizon)
-        .sort(compareEvents)
-        .slice(0, 5),
+        .sort(compareEvents),
     [events, s, now, tz, today, horizon]
   );
+  // As sessões do mesmo GP numa só linha ("GP da Austrália · 5 sessões").
+  const tvItems = useMemo(() => groupTv(tv).slice(0, 5), [tv]);
 
   const loading = !events.length && Object.values(sources).some((x) => !x.lastAttempt);
 
@@ -203,15 +204,22 @@ export default function HomeScreen() {
           </Pressable>
 
           <Text style={hs.section}>Na TV</Text>
-          {tv.length ? (
-            tv.map((e) => (
-              <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={hs.tvDay}>{WEEKDAYS_LONG[weekdayOf(eventDay(e, tz))].slice(0, 3)}</Text>
-                <View style={{ flex: 1 }}>
-                  <VejoRow ev={e} tz={tz} onPress={() => openSheet(e)} />
+          {tvItems.length ? (
+            tvItems.map((it) => {
+              const e = it.type === 'gp' ? it.sessions[0] : it.event;
+              return (
+                <View key={it.type === 'gp' ? it.parentId : e.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Text style={hs.tvDay}>{WEEKDAYS_LONG[weekdayOf(eventDay(e, tz))].slice(0, 3)}</Text>
+                  <View style={{ flex: 1 }}>
+                    {it.type === 'gp' ? (
+                      <VejoRow ev={e} tz={tz} title={`${it.title} · ${it.sessions.length} sessões`} onPress={() => go.event(it.parentId)} />
+                    ) : (
+                      <VejoRow ev={e} tz={tz} onPress={() => openSheet(e)} />
+                    )}
+                  </View>
                 </View>
-              </View>
-            ))
+              );
+            })
           ) : (
             <Text style={hs.muted}>Nada nos próximos dias</Text>
           )}

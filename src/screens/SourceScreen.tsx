@@ -188,7 +188,7 @@ function F1Weekend({
             <Pressable onPress={() => onDetail(last.id)} style={({ pressed }) => [ss.card, ss.lastRow, pressed && { opacity: 0.7 }]} accessibilityRole="button">
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={ss.gpLine} numberOfLines={1}>
-                  {last.title}
+                  {eventHeadline(last)}
                 </Text>
                 <Text style={ss.muted} numberOfLines={1}>
                   {[formatRangeSoft(eventDay(last, tz), last.end ? eventDay({ ...last, start: last.end }, tz) : eventDay(last, tz)), last.city].filter(Boolean).join(' · ')}
@@ -212,7 +212,7 @@ function F1Weekend({
         <Pressable onPress={() => onDetail(next.id)} style={({ pressed }) => [ss.gpHead, pressed && { opacity: 0.7 }]} accessibilityRole="button">
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={ss.gpLine} numberOfLines={2}>
-              {next.title}
+              {eventHeadline(next)}
             </Text>
             <Text style={ss.muted} numberOfLines={1}>
               {[formatRangeSoft(sessions.length ? eventDay(sessions[0], tz) : eventDay(next, tz), endDay), next.city, next.sprintWeekend ? 'Sprint' : null].filter(Boolean).join(' · ')}

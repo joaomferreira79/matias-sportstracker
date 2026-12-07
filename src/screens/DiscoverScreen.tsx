@@ -11,7 +11,7 @@ import { formatDayRelative } from '../utils/time';
 import { HAIRLINE, INK, LABEL, LABEL_TEXT, MUTED, RADIUS, SPACE, SURFACE_2, TEXT, tint } from '../theme';
 import { Screen } from '../components/Screen';
 import { Card, EmptyState, GradientBand, Pill, SectionHeader, Toggle } from '../components/ui';
-import { placeLabel, VouCard } from '../components/EventCard';
+import { eventHeadline, gpNameOf, placeLabel, VouCard } from '../components/EventCard';
 import { relativeTime, useNow } from '../components/SyncStatus';
 import { Icon, type IconName } from '../components/Icon';
 import { useGo, useRootNav } from '../navigation';
@@ -197,7 +197,7 @@ export default function DiscoverScreen() {
                 <View style={{ padding: SPACE.md, paddingHorizontal: SPACE.lg, gap: 3 }}>
                   <Text style={[LABEL_TEXT, { color: cat.color }]}>{reason}</Text>
                   <Text style={ds.sugTitle} numberOfLines={1}>
-                    {ev.kind === 'session' ? ev.title.split(' · ').slice(1).join(' · ') : ev.title}
+                    {ev.kind === 'session' ? gpNameOf(ev) ?? ev.title : eventHeadline(ev)}
                   </Text>
                   <Text style={ds.sugDetail}>
                     {formatDayRelative(eventDay(ev, tz), today)}
