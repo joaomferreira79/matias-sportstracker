@@ -5,7 +5,7 @@
  *   apresenta calendários antigos como se fossem actuais.
  * - Mosaicos do mapa: cache limitado, para o mapa ter fundo offline.
  */
-const VERSION = 'ms-v7';
+const VERSION = 'ms-v8';
 const SHELL = `${VERSION}-shell`;
 const TILES = `${VERSION}-tiles`;
 const MAX_TILES = 400;

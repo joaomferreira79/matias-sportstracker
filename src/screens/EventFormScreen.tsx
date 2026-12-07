@@ -137,7 +137,10 @@ export default function EventFormScreen() {
       return;
     }
     saveManual(ev);
-    close();
+    const routes = nav.getState()?.routes ?? [];
+    // Aberto a partir da Agenda: volta lá e destaca o evento guardado.
+    if (routes[routes.length - 2]?.name === 'Agenda') nav.popTo('Agenda', { highlight: ev.id });
+    else close();
   };
 
   return (

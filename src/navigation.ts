@@ -4,7 +4,8 @@ import type { Category } from './model/types';
 
 export type RootStackParamList = {
   Home: undefined;
-  Agenda: undefined;
+  /** highlight: id de um evento acabado de criar, para o mostrar na lista. */
+  Agenda: { highlight?: string } | undefined;
   Settings: undefined;
   /** Página de uma fonte (Tomás, Benfica, F1, …). */
   Source: { id: Category };
