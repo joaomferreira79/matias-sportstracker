@@ -7,6 +7,7 @@ import { fetchF1 } from '../data/adapters/f1';
 import { mergeSourceEvents } from '../utils/sync';
 import { eventIds, isHiddenEvent } from '../utils/events';
 import { DEFAULT_TZ } from '../utils/time';
+import { displaySport } from '../utils/sports';
 import { KEYS, readJson, writeJson } from './storage';
 import { withAttendance, type Attendance, type Home, type PlanSettings } from '../utils/plan';
 
@@ -186,6 +187,15 @@ export function EventsProvider({ children }: { children: React.ReactNode }) {
     };
   }, [sync]);
 
+  // Eventos manuais antigos sem escolha explícita: a palavra-chave do título dá o desporto (ver displaySport).
+  const manualShown = useMemo(
+    () => manual.map((e) => {
+      const sport = displaySport(e);
+      return sport === e.sport ? e : { ...e, sport };
+    }),
+    [manual]
+  );
+
   const events = useMemo(() => {
     const hidden = new Set(prefs.hiddenIds);
     const unfollowed = new Set(prefs.unfollowedCompetitions);
@@ -198,8 +208,8 @@ export function EventsProvider({ children }: { children: React.ReactNode }) {
         out.push(e);
       }
     }
-    return out.concat(manual);
-  }, [sources, manual, prefs]);
+    return out.concat(manualShown);
+  }, [sources, manualShown, prefs]);
 
   const byId = useMemo(() => {
     const m = new Map<string, SportEvent>();
@@ -207,9 +217,9 @@ export function EventsProvider({ children }: { children: React.ReactNode }) {
     // Os aliases (ids antigos) vêm primeiro para o id actual ganhar em caso de choque.
     for (const s of REMOTE_SOURCES) for (const e of sources[s].events) for (const a of e.aliasIds ?? []) if (!m.has(a)) m.set(a, e);
     for (const s of REMOTE_SOURCES) for (const e of sources[s].events) m.set(e.id, e);
-    for (const e of manual) m.set(e.id, e);
+    for (const e of manualShown) m.set(e.id, e);
     return m;
-  }, [sources, manual]);
+  }, [sources, manualShown]);
   const byIdRef = useRef(byId);
   byIdRef.current = byId;
 

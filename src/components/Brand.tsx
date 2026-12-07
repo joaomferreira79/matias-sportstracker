@@ -3,7 +3,7 @@ import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'r
 import type { Category, Sport } from '../model/types';
 import { CATEGORIES } from '../model/categories';
 import { nationFlag } from '../data/nations';
-import { Icon, type IconName } from './Icon';
+import { sportInfo } from '../utils/sports';
 
 // Identidade visual por fonte: foto (Tomás, Vasco), emblema (Benfica, Seleção
 // com a bandeira) ou distintivo de texto (F1, outros). As imagens vêm do Matias
@@ -59,8 +59,24 @@ export function crestFor(team?: string): string | undefined {
   return undefined;
 }
 
-/** Ícone da modalidade para os eventos "Outros"; sem modalidade própria, um troféu. */
-const SPORT_ICON: Partial<Record<Sport, IconName>> = { football: 'ball', tennis: 'tennis', basketball: 'basketball', cycling: 'bike', motogp: 'flag' };
+/** Ícone de traço da modalidade (glifo partilhado com o pin do mapa); sem modalidade própria, um troféu. */
+export function SportIcon({ sport, size = 20, color = 'currentColor', strokeWidth = 1.9 }: { sport?: Sport; size?: number; color?: string; strokeWidth?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ display: 'block', flexShrink: 0 }}
+      dangerouslySetInnerHTML={{ __html: sportInfo(sport).glyph }}
+    />
+  );
+}
 
 /** Avatar circular: foto, emblema em fundo branco, distintivo de texto ou (Outros) ícone da modalidade. */
 export function Avatar({ category, size = 40, ring, style, sport }: { category: Category; size?: number; ring?: string; style?: StyleProp<ViewStyle>; sport?: Sport }) {
@@ -93,7 +109,7 @@ export function Avatar({ category, size = 40, ring, style, sport }: { category: 
   if (category === 'other') {
     return (
       <View style={[base, { backgroundColor: cat.solid }, style]}>
-        <Icon name={(sport && SPORT_ICON[sport]) || 'trophy'} size={Math.round(size * 0.54)} color="#FFFFFF" strokeWidth={size >= 60 ? 1.5 : 1.9} />
+        <SportIcon sport={sport} size={Math.round(size * 0.54)} color="#FFFFFF" strokeWidth={size >= 60 ? 1.5 : 1.9} />
       </View>
     );
   }

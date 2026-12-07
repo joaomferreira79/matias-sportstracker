@@ -8,6 +8,7 @@ import type { PlanDay, Point } from '../utils/plan';
 import { hasCoords } from '../utils/events';
 import { MUTED, SURFACE_2 } from '../theme';
 import { brandMark } from './Brand';
+import { displaySport, sportInfo } from '../utils/sports';
 
 // Mapa dos "Vou": casa, os locais e a rota (linhas rectas entre paragens, na
 // ordem do itinerário). Usado em pequeno no Início (estático) e em ecrã
@@ -85,8 +86,7 @@ function pinElement(spot: MapSpot, small: boolean): HTMLElement {
   c.className = mark.kind === 'crest' ? 'ms-pin-c crest' : 'ms-pin-c';
   if (spot.category === 'other') {
     c.style.background = cat.solid;
-    c.innerHTML =
-      '<svg width="60%" height="60%" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5v1.5A3.5 3.5 0 0 0 7.6 11M17 6h2.5v1.5a3.5 3.5 0 0 1-3.1 3.5M12 14v3.5M9.5 17.5h5l.5 3.5h-6z"/></svg>';
+    c.innerHTML = `<svg width="60%" height="60%" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${sportInfo(displaySport(spot.events[0])).glyph}</svg>`;
   } else if (mark.kind === 'text') {
     c.style.background = mark.bg ?? cat.solid;
     c.style.color = mark.ink ?? '#FFFFFF';

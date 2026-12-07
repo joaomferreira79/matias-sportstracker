@@ -4,7 +4,24 @@
 
 export type Category = 'tomas' | 'vasco' | 'benfica' | 'selecao' | 'f1' | 'other';
 export type SourceId = 'tomas' | 'vasco' | 'benfica' | 'selecao' | 'f1' | 'manual';
-export type Sport = 'football' | 'f1' | 'tennis' | 'motogp' | 'basketball' | 'cycling' | 'other';
+export type Sport =
+  | 'football'
+  | 'f1'
+  | 'tennis'
+  | 'motogp'
+  | 'basketball'
+  | 'cycling'
+  | 'golf'
+  | 'padel'
+  | 'running'
+  | 'swimming'
+  | 'volleyball'
+  | 'handball'
+  | 'rugby'
+  | 'hockey'
+  | 'surf'
+  | 'ski'
+  | 'other';
 
 export type EventKind =
   | 'match' // jogo de futebol
@@ -47,6 +64,8 @@ export interface SportEvent {
   /** Identificador na fonte externa (id zerozero, UID do ICS, época-ronda). */
   externalId?: string;
   sport: Sport;
+  /** Eventos manuais: o utilizador escolheu o desporto num chip (não foi detectado pelo título). */
+  sportChosen?: boolean;
   category: Category;
   kind: EventKind;
   competition?: string;

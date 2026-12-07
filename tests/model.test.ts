@@ -13,6 +13,7 @@ import { groupByDay, selectEvents } from '../src/utils/select';
 import { CATEGORY_ORDER, F1_SESSION_ORDER } from '../src/model/categories';
 import type { SportEvent } from '../src/model/types';
 import { isHiddenEvent } from '../src/utils/events';
+import { autoSport, detectSport, displaySport } from '../src/utils/sports';
 
 const LIS = 'Europe/Lisbon';
 
@@ -399,5 +400,36 @@ describe('nomes de apresentação dos feeds iCalendar', () => {
     expect(nationFlag('Inglaterra')).toBe('/brand/flags/gb-eng.svg');
     expect(nationFlag('Benfica')).toBeUndefined();
     expect(countryPt('Türkiye')).toBe('Turquia');
+  });
+});
+
+describe('desporto dos eventos manuais', () => {
+  it('detecta a modalidade pelo título, sem acentos nem maiúsculas', () => {
+    expect(detectSport('Aula de golf')).toBe('golf');
+    expect(detectSport('AULA DE GOLFE')).toBe('golf');
+    expect(detectSport('Torneio de TÉNIS do Tomás')).toBe('tennis');
+    expect(detectSport('Natação — provas regionais')).toBe('swimming');
+    expect(detectSport('São Silvestre de Lisboa')).toBe('running');
+    expect(detectSport('Râguebi: Portugal x Geórgia')).toBe('rugby');
+    expect(detectSport('Padel com amigos')).toBe('padel');
+    expect(detectSport('Hóquei em patins')).toBe('hockey');
+  });
+  it('MotoGP ganha a GP, palavras dentro de outras não contam', () => {
+    expect(detectSport('MotoGP de Portimão')).toBe('motogp');
+    expect(detectSport('GP do Mónaco')).toBe('f1');
+    expect(detectSport('Jantar de aniversário')).toBeNull();
+    expect(detectSport('Gpsx reunião')).toBeNull();
+  });
+  it('a escolha manual de um chip prevalece', () => {
+    expect(autoSport('Aula de golfe', false, 'other')).toBe('golf');
+    expect(autoSport('Aula de golfe', true, 'tennis')).toBe('tennis');
+    expect(autoSport('Jantar', false, 'golf')).toBe('other');
+  });
+  it('eventos manuais antigos sem escolha seguem o título; os outros não', () => {
+    const base = { source: 'manual' as const, sport: 'football' as const, title: 'Aula de golf' };
+    expect(displaySport(base)).toBe('golf');
+    expect(displaySport({ ...base, sportChosen: true })).toBe('football');
+    expect(displaySport({ ...base, title: 'Treino' })).toBe('football');
+    expect(displaySport({ ...base, source: 'benfica' })).toBe('football');
   });
 });

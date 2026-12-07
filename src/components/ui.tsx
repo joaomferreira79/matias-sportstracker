@@ -78,6 +78,7 @@ export function Chip({
   color = ACCENT,
   dot,
   icon,
+  leading,
 }: {
   label: string;
   active: boolean;
@@ -85,6 +86,8 @@ export function Chip({
   color?: string;
   dot?: string;
   icon?: IconName;
+  /** Ícone próprio (p.ex. o da modalidade); recebe a cor do estado. */
+  leading?: (color: string) => React.ReactNode;
 }) {
   return (
     <Pressable
@@ -95,6 +98,7 @@ export function Chip({
     >
       {dot ? <View style={[s.chipDot, { backgroundColor: dot, opacity: active ? 1 : 0.35 }]} /> : null}
       {icon ? <Icon name={icon} size={15} color={active ? color : MUTED} /> : null}
+      {leading ? leading(active ? color : MUTED) : null}
       <Text style={[s.chipText, { color: active ? INK : MUTED }]}>{label}</Text>
     </Pressable>
   );

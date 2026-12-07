@@ -13,19 +13,13 @@ import { eventHeadline } from '../components/EventCard';
 import { ACCENT, BG, HAIRLINE, INK, LABEL, LABEL_TEXT, MUTED, RADIUS, SPACE, SURFACE, SURFACE_2, TEXT } from '../theme';
 import { Button, Card, Chip, IconButton } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { SportIcon } from '../components/Brand';
 import { useRootNav, type RootStackParamList } from '../navigation';
+import { autoSport, sportInfo, SPORTS as SPORT_LIST } from '../utils/sports';
 
-const SPORTS: { value: Sport; label: string }[] = [
-  { value: 'football', label: 'Futebol' },
-  { value: 'f1', label: 'Fórmula 1' },
-  { value: 'motogp', label: 'MotoGP' },
-  { value: 'tennis', label: 'Ténis' },
-  { value: 'basketball', label: 'Basquetebol' },
-  { value: 'cycling', label: 'Ciclismo' },
-  { value: 'other', label: 'Outro' },
-];
-
-const DEFAULT_MINUTES: Record<Sport, number> = { football: 105, f1: 120, motogp: 120, tennis: 150, basketball: 120, cycling: 300, other: 120 };
+// "Outro" primeiro (é o valor inicial), depois as mais prováveis.
+const CHIP_ORDER: Sport[] = ['other', 'football', 'f1', 'tennis', 'padel', 'golf', 'running', 'swimming', 'cycling', 'basketball', 'volleyball', 'handball', 'rugby', 'hockey', 'surf', 'ski', 'motogp'];
+const SPORTS = CHIP_ORDER.map((v) => SPORT_LIST.find((s) => s.value === v)!);
 
 function newId(): string {
   const r = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -54,7 +48,17 @@ export default function EventFormScreen() {
   const editing = route.params?.id ? byId.get(route.params.id) : undefined;
 
   const [title, setTitle] = useState(editing?.title ?? '');
-  const [sport, setSport] = useState<Sport>(editing?.sport ?? 'football');
+  const [sport, setSport] = useState<Sport>(editing?.sport ?? 'other');
+  // Tocou num chip: a escolha dele prevalece sobre a detecção pelo título.
+  const [sportChosen, setSportChosen] = useState(!!editing?.sportChosen);
+  const onTitle = (t: string) => {
+    setTitle(t);
+    setSport((cur) => autoSport(t, sportChosen, cur, editing?.sport ?? 'other'));
+  };
+  const pickSport = (s: Sport) => {
+    setSport(s);
+    setSportChosen(true);
+  };
   const [category, setCategory] = useState<Category>(editing?.category ?? 'other');
   const [competition, setCompetition] = useState(editing?.competition ?? '');
   const [date, setDate] = useState(editing ? (editing.localDate ?? dateKeyInTz(new Date(editing.start), tz)) : (route.params?.day ?? today));
@@ -92,7 +96,7 @@ export default function EventFormScreen() {
     const start = zonedToUtc(date, tbc ? '00:00' : startTime, tz);
     let end: Date | undefined;
     if (!tbc) {
-      end = endTime ? zonedToUtc(date, endTime, tz) : new Date(start.getTime() + DEFAULT_MINUTES[sport] * 60000);
+      end = endTime ? zonedToUtc(date, endTime, tz) : new Date(start.getTime() + sportInfo(sport).minutes * 60000);
       if (end <= start) end = new Date(end.getTime() + 24 * 3600000); // termina depois da meia-noite
     }
     const nowIso = new Date().toISOString();
@@ -100,6 +104,7 @@ export default function EventFormScreen() {
       id: editing?.id ?? newId(),
       source: 'manual',
       sport,
+      sportChosen: sportChosen || undefined,
       category,
       kind: 'custom',
       competition: competition.trim() || undefined,
@@ -155,7 +160,7 @@ export default function EventFormScreen() {
       <ScrollView contentContainerStyle={{ padding: SPACE.lg, paddingBottom: insets.bottom + SPACE.xxl, gap: SPACE.lg }} keyboardShouldPersistTaps="handled">
         <Card padded={false}>
           <Field label="Título">
-            <TextInput value={title} onChangeText={setTitle} placeholder="Ex.: Portugal – Espanha" placeholderTextColor={LABEL} style={fs.input} autoFocus={!editing} />
+            <TextInput value={title} onChangeText={onTitle} placeholder="Ex.: Aula de golfe" placeholderTextColor={LABEL} style={fs.input} autoFocus={!editing} />
           </Field>
           <Field label="Competição" last>
             <TextInput value={competition} onChangeText={setCompetition} placeholder="Opcional" placeholderTextColor={LABEL} style={fs.input} />
@@ -166,9 +171,10 @@ export default function EventFormScreen() {
           <Text style={fs.section}>Desporto</Text>
           <View style={fs.chips}>
             {SPORTS.map((s) => (
-              <Chip key={s.value} label={s.label} active={sport === s.value} onPress={() => setSport(s.value)} />
+              <Chip key={s.value} label={s.label} active={sport === s.value} onPress={() => pickSport(s.value)} leading={(c) => <SportIcon sport={s.value} size={16} color={c} />} />
             ))}
           </View>
+          {!sportChosen && sport !== 'other' && title.trim() ? <Text style={fs.auto}>Escolhido pelo título. Toque noutro para mudar.</Text> : null}
         </View>
         <View>
           <Text style={fs.section}>Categoria</Text>
@@ -293,6 +299,7 @@ const fs = StyleSheet.create({
   input: { fontSize: 16, color: INK, paddingVertical: 4, outlineStyle: 'none' } as any,
   section: { ...LABEL_TEXT, color: LABEL, marginBottom: SPACE.sm, marginLeft: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  auto: { fontSize: 13, color: MUTED, marginTop: SPACE.sm, marginLeft: 2 },
   hint: { fontSize: 12, color: MUTED, paddingHorizontal: SPACE.lg, paddingBottom: SPACE.md, paddingTop: SPACE.xs, lineHeight: 17 },
   suggest: { backgroundColor: SURFACE_2, marginHorizontal: SPACE.md, borderRadius: RADIUS.sm, marginBottom: SPACE.sm },
   suggestRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingHorizontal: SPACE.md, minHeight: 40 },
