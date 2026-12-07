@@ -77,7 +77,7 @@ export function OpponentBlock({ info }: { info: OpponentInfo }) {
         <TeamCrest name={info.name} size={44} outline />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[LABEL_TEXT, { color: LABEL }]} numberOfLines={1}>
-            ADVERSÁRIO
+            Adversário
           </Text>
           <Text style={ob.name} numberOfLines={1}>
             {info.name}
@@ -94,7 +94,7 @@ export function OpponentBlock({ info }: { info: OpponentInfo }) {
       </View>
       {info.form.length ? (
         <View style={ob.row}>
-          <Text style={ob.key}>FORMA · ÚLT. {info.form.length}</Text>
+          <Text style={ob.key}>Forma · últ. {info.form.length}</Text>
           <View style={ob.squares}>
             {info.form.map((r, i) => (
               <Square key={i} r={r} />
@@ -103,12 +103,12 @@ export function OpponentBlock({ info }: { info: OpponentInfo }) {
         </View>
       ) : null}
       <View style={ob.row}>
-        <Text style={ob.key}>CONFRONTO ANTERIOR</Text>
+        <Text style={ob.key}>Confronto anterior</Text>
         {info.firstLeg ? (
           <View style={ob.squares}>
             <Square r={info.firstLeg.result} />
             <Text style={ob.leg}>
-              {info.firstLeg.mine}–{info.firstLeg.other} {info.firstLeg.home ? 'CASA' : 'FORA'}
+              {info.firstLeg.mine}–{info.firstLeg.other} {info.firstLeg.home ? 'casa' : 'fora'}
               {info.firstLeg.phase ? ` · ${info.firstLeg.phase}` : ''}
             </Text>
           </View>
@@ -123,15 +123,15 @@ export function OpponentBlock({ info }: { info: OpponentInfo }) {
 const ob = StyleSheet.create({
   card: { backgroundColor: SURFACE, borderRadius: RADIUS.lg, overflow: 'hidden', ...CARD_SHADOW },
   top: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, padding: SPACE.lg, paddingBottom: SPACE.md },
-  name: { fontSize: 17, fontWeight: '800', color: INK, marginTop: 1 },
-  pos: { fontSize: 26, fontWeight: '900', color: INK, letterSpacing: -0.5 },
-  of: { fontSize: 13, fontWeight: '700', color: MUTED, letterSpacing: 0 },
-  meta: { fontSize: 12, color: MUTED, fontVariant: ['tabular-nums'] },
+  name: { fontSize: 17, fontWeight: '600', color: INK, marginTop: 1 },
+  pos: { fontSize: 17, fontWeight: '600', color: INK },
+  of: { fontSize: 13, fontWeight: '400', color: MUTED },
+  meta: { fontSize: 13, color: MUTED, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.md, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md, borderTopWidth: 1, borderTopColor: HAIRLINE },
   key: { ...LABEL_TEXT, color: LABEL },
   squares: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   sq: { width: 24, height: 24, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  sqText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
-  leg: { fontSize: 13, fontWeight: '700', color: INK, marginLeft: 4 },
+  sqText: { color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
+  leg: { fontSize: 13, fontWeight: '600', color: INK, marginLeft: 4 },
   none: { fontSize: 13, color: MUTED },
 });

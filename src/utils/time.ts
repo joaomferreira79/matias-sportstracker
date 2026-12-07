@@ -173,6 +173,17 @@ export function formatDayLong(key: string): string {
   return `${WEEKDAYS_LONG[weekdayOf(key)]}, ${d} de ${MONTHS_LONG[m - 1]}`;
 }
 
+/** "Sábado, 12 dez" (ou "Hoje"/"Amanhã" quando se passa `today`). */
+export function formatDayMedium(key: string, today?: string): string {
+  if (today) {
+    const diff = daysBetween(today, key);
+    if (diff === 0) return 'Hoje';
+    if (diff === 1) return 'Amanhã';
+  }
+  const [, m, d] = key.split('-').map(Number);
+  return `${WEEKDAYS_LONG[weekdayOf(key)]}, ${d} ${MONTHS_LONG[m - 1].slice(0, 3).toLowerCase()}`;
+}
+
 /** "Hoje", "Amanhã" ou "Sábado, 6 de Dezembro". */
 export function formatDayRelative(key: string, today: string): string {
   const diff = daysBetween(today, key);
@@ -207,6 +218,16 @@ export function formatRange(start: string, end: string): string {
   if (start === end) return formatDayShort(start);
   if (m1 === m2) return `${d1}–${d2} ${MONTHS_SHORT[m1 - 1]}`;
   return `${d1} ${MONTHS_SHORT[m1 - 1]} – ${d2} ${MONTHS_SHORT[m2 - 1]}`;
+}
+
+/** "12–13 dez" ou "28 nov – 4 dez" (sentence case). */
+export function formatRangeSoft(start: string, end: string): string {
+  const [, m1, d1] = start.split('-').map(Number);
+  const [, m2, d2] = end.split('-').map(Number);
+  const mon = (m: number) => MONTHS_LONG[m - 1].slice(0, 3).toLowerCase();
+  if (start === end) return `${d1} ${mon(m1)}`;
+  if (m1 === m2) return `${d1}–${d2} ${mon(m1)}`;
+  return `${d1} ${mon(m1)} – ${d2} ${mon(m2)}`;
 }
 
 export function tzLabel(tz: string, at: Date = new Date()): string {

@@ -9,14 +9,14 @@ import { StatusBar } from 'expo-status-bar';
 import { ThemeProvider, useThemeMode } from './src/store/ThemeContext';
 import { EventsProvider, useTz } from './src/store/EventsContext';
 import { PlanningProvider } from './src/store/PlanningContext';
-import { useConflicts } from './src/store/useSelection';
+import { useVouConflicts } from './src/store/usePlan';
 import { usePlanning } from './src/store/PlanningContext';
 import type { RootStackParamList, TabParamList } from './src/navigation';
 import { Icon, type IconName } from './src/components/Icon';
 import { TAB_BAR_HEIGHT } from './src/components/Screen';
 import { ACCENT, ALERT, HAIRLINE, LABEL, TABBAR } from './src/theme';
 import HomeScreen from './src/screens/HomeScreen';
-import CalendarScreen from './src/screens/CalendarScreen';
+import AgendaScreen from './src/screens/AgendaScreen';
 import MapScreen from './src/screens/MapScreen';
 import DiscoverScreen from './src/screens/DiscoverScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
@@ -30,9 +30,7 @@ const Tab = createBottomTabNavigator<TabParamList>();
 
 const TABS: { name: keyof TabParamList; label: string; icon: IconName }[] = [
   { name: 'Home', label: 'Início', icon: 'home' },
-  { name: 'Calendar', label: 'Calendário', icon: 'calendar' },
-  { name: 'Map', label: 'Mapa', icon: 'map' },
-  { name: 'Discover', label: 'Descobrir', icon: 'compass' },
+  { name: 'Agenda', label: 'Agenda', icon: 'calendar' },
   { name: 'Settings', label: 'Definições', icon: 'settings' },
 ];
 
@@ -41,17 +39,19 @@ const linking: LinkingOptions<RootStackParamList> = {
   config: {
     screens: {
       Tabs: {
-        screens: { Home: '', Calendar: 'calendario', Map: 'mapa', Discover: 'descobrir', Settings: 'definicoes' },
+        screens: { Home: '', Agenda: 'agenda', Settings: 'definicoes' },
       },
       Event: 'evento/:id',
       EventForm: 'novo',
+              Map: 'mapa',
+              Discover: 'descobrir',
     },
   },
 };
 
 function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const conflicts = useConflicts();
+  const conflicts = useVouConflicts();
   const { today } = usePlanning();
   const tz = useTz();
   const soonConflict = conflicts.list.some((c) => {
@@ -92,9 +92,7 @@ function Tabs() {
   return (
     <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, lazy: true }}>
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Matias Sports' }} />
-      <Tab.Screen name="Calendar" component={CalendarScreen} options={{ title: 'Calendário · Matias Sports' }} />
-      <Tab.Screen name="Map" component={MapScreen} options={{ title: 'Mapa · Matias Sports' }} />
-      <Tab.Screen name="Discover" component={DiscoverScreen} options={{ title: 'Descobrir · Matias Sports' }} />
+      <Tab.Screen name="Agenda" component={AgendaScreen} options={{ title: 'Agenda · Matias Sports' }} />
       <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: 'Definições · Matias Sports' }} />
     </Tab.Navigator>
   );
@@ -110,6 +108,8 @@ function Root() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Tabs" component={Tabs} />
         <Stack.Screen name="Event" component={EventDetailScreen} options={{ title: 'Evento · Matias Sports', animation: 'slide_from_right' }} />
+        <Stack.Screen name="Map" component={MapScreen} options={{ title: 'Mapa · Matias Sports', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="Discover" component={DiscoverScreen} options={{ title: 'Descobrir · Matias Sports', animation: 'slide_from_right' }} />
         <Stack.Screen name="EventForm" component={EventFormScreen} options={{ title: 'Novo evento · Matias Sports', presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack.Navigator>
     </NavigationContainer>
@@ -145,6 +145,6 @@ const tb = StyleSheet.create({
     WebkitBackdropFilter: 'saturate(180%) blur(20px)',
   } as any,
   item: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', gap: 2, minHeight: 44 },
-  label: { fontSize: 10.5, fontWeight: '600', letterSpacing: 0.1 },
+  label: { fontSize: 13, fontWeight: '400' },
   badge: { position: 'absolute', top: -1, right: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: ALERT, borderWidth: 1.5, borderColor: 'var(--ms-surface)' },
 });

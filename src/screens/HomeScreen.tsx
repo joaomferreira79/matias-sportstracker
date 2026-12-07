@@ -1,509 +1,208 @@
 import React, { useMemo } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Category, SportEvent } from '../model/types';
-import { CATEGORIES, CATEGORY_ORDER, F1_SESSIONS, F1_SESSION_ORDER, categoryStripe } from '../model/categories';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { SportEvent } from '../model/types';
 import { useEvents } from '../store/EventsContext';
 import { usePlanning } from '../store/PlanningContext';
-import { useConflicts } from '../store/useSelection';
-import { eventDay, eventTime, isUpcoming, venueLocalTime } from '../utils/events';
-import { selectEvents } from '../utils/select';
-import { countdown } from '../utils/countdown';
-import { addDays, eachDay, formatDayLong, formatDayShort, MONTHS_SHORT, startOfWeek, weekendRange, WEEKDAYS_LONG, WEEKDAYS_SHORT, weekdayOf } from '../utils/time';
-import { ACCENT, ALERT, BG, CARD_SHADOW, HAIRLINE, INK, LABEL, LABEL_TEXT, MUTED, RADIUS, SPACE, SURFACE, tint } from '../theme';
+import { usePlan, usePlanSettings, useTravel, useVouConflicts } from '../store/usePlan';
+import { attendanceOf, departureTime, describeVouConflict, placeShort, planEnd, type PlanDay } from '../utils/plan';
+import { compareEvents, eventDay, eventTime, isUpcoming, listable } from '../utils/events';
+import { formatDayMedium, formatRangeSoft, timeInTz, weekendRange } from '../utils/time';
+import { ACCENT, ALERT, INK, MUTED, RADIUS, SPACE, SURFACE_2 } from '../theme';
 import { Screen } from '../components/Screen';
-import { Card, EmptyState, SectionHeader } from '../components/ui';
-import { eventHeadline, gpNameOf, matchSides, StatusPill } from '../components/EventCard';
+import { EmptyState } from '../components/ui';
+import { AlertLine, eventLine, legText, placeLabel, VejoRow, VouCard, vouSubline } from '../components/EventCard';
+import { useEventSheet } from '../components/EventSheet';
+import { RouteMap, routeData } from '../components/RouteMap';
 import { SyncBanner, useNow } from '../components/SyncStatus';
 import { Icon } from '../components/Icon';
-import { Avatar, BRAND_IMG, TeamCrest } from '../components/Brand';
 import { useGo } from '../navigation';
 
-const ALL = { categories: CATEGORY_ORDER, hiddenCompetitions: [], sessionTypes: F1_SESSION_ORDER };
-const SOURCES: Category[] = ['tomas', 'vasco', 'benfica', 'selecao', 'f1'];
-const WHITE = '#FFFFFF';
-const WHITE_70 = 'rgba(255,255,255,0.72)';
-const WHITE_20 = 'rgba(255,255,255,0.2)';
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** "HOJE · 11:00", "AMANHÃ · 15:30" ou "SÁB 13 DEZ · 20:15". */
-function whenBadge(ev: SportEvent, tz: string, now: Date, today: string): string {
-  const cd = countdown(ev, now, tz, today);
-  if (cd && (cd.level === 'live' || cd.level === 'today' || cd.level === 'tomorrow' || cd.level === 'soon')) return cd.text;
-  const t = eventTime(ev, tz);
-  return `${formatDayShort(eventDay(ev, tz))}${t ? ` · ${t}` : ''}`;
-}
+// Início: "onde tenho de estar e o que quero ver este fim-de-semana?".
+// Só o itinerário dos "Vou" (com a hora de saída), um mini-mapa com a rota
+// e uma linha "Na TV" com os "Vejo". Mais nada.
 
 export default function HomeScreen() {
-  const { events, sources } = useEvents();
-  const { prefs } = useEvents();
-  const planning = usePlanning();
-  const { today } = planning;
+  const { events, sources, prefs } = useEvents();
+  const { today } = usePlanning();
+  const s = usePlanSettings();
+  const travel = useTravel();
   const tz = prefs.timezone;
   const now = useNow();
   const go = useGo();
-  const conflicts = useConflicts();
+  const conflicts = useVouConflicts();
+  const [openSheet, sheet] = useEventSheet();
 
-  const upcoming = useMemo(() => selectEvents(events, ALL, null, tz).filter((e) => isUpcoming(e, now, tz, today)), [events, tz, now, today]);
-  const active = (e: SportEvent) => e.status !== 'cancelled' && e.status !== 'postponed';
-  // O hero é o próximo evento presencial; a F1 (TV) tem o seu cartão na grelha.
-  const next = upcoming.find((e) => active(e) && e.category !== 'f1') ?? upcoming.find(active);
   const wk = weekendRange(today);
-  const weekendEvents = upcoming.filter((e) => {
+  const days = usePlan(wk.start, wk.end);
+  const inWeekend = (e: SportEvent) => {
     const d = eventDay(e, tz);
     return d >= wk.start && d <= wk.end;
-  });
-  const soonConflicts = conflicts.list.filter((c) => {
-    const d = eventDay(c.a, tz);
-    return d >= today && d <= addDays(today, 13) && isUpcoming(c.b, now, tz, today);
-  });
-  // Resumo da agenda: o mesmo período e filtros que a lista do Calendário abre (próximos 30 dias).
-  const agendaEnd = addDays(today, 29);
-  const agendaCount = useMemo(
-    () => selectEvents(events, planning.filters, { start: today, end: agendaEnd }, tz).length,
-    [events, planning.filters, today, agendaEnd, tz]
-  );
-  const agendaConflicts = conflicts.list.filter((c) => {
-    const d = eventDay(c.a, tz);
-    return d >= today && d <= agendaEnd;
-  }).length;
-  const hasAny = events.length > 0;
-  const loading = !hasAny && Object.values(sources).some((s) => !s.lastAttempt);
+  };
+  const weekendConflicts = conflicts.list.filter((c) => inWeekend(c.a));
+  const vouCount = days.reduce((n, d) => n + d.stops.length, 0);
+  const watch = days.flatMap((d) => d.watch);
 
-  const openWeekendOnMap = () => {
-    planning.setPreset('weekend');
-    go.tab('Map');
-  };
-  const openAgenda = () => {
-    planning.setPreset('next30');
-    planning.setView('list');
-    go.tab('Calendar');
-  };
-  const agendaSummary = [
-    agendaCount === 0 ? 'Sem eventos nos próximos 30 dias' : `${agendaCount} ${agendaCount === 1 ? 'evento' : 'eventos'} nos próximos 30 dias`,
-    agendaConflicts ? `${agendaConflicts} ${agendaConflicts === 1 ? 'conflito' : 'conflitos'}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const openConflicts = () => {
-    planning.setPreset('month');
-    planning.setView('list');
-    go.tab('Calendar');
-  };
+  const upcoming = useMemo(() => events.filter((e) => listable(e) && isUpcoming(e, now, tz, today)).sort(compareEvents), [events, now, tz, today]);
+  const nextVou = vouCount ? null : upcoming.find((e) => attendanceOf(e, s) === 'vou' && e.status !== 'cancelled' && !inWeekend(e));
+  const nextWatch = watch.length ? null : upcoming.find((e) => attendanceOf(e, s) === 'vejo' && eventDay(e, tz) > wk.end && e.status !== 'cancelled');
+
+  const route = useMemo(() => routeData(days, s.home, conflicts.ids), [days, s.home, conflicts.ids]);
+  const loading = !events.length && Object.values(sources).some((x) => !x.lastAttempt);
+
+  const status = weekendConflicts.length ? (
+    <View style={hs.status}>
+      <View style={[hs.dot, { backgroundColor: ALERT }]} />
+      <Text style={[hs.statusText, { color: ALERT }]}>
+        {weekendConflicts.length} {weekendConflicts.length === 1 ? 'conflito' : 'conflitos'}
+      </Text>
+    </View>
+  ) : vouCount ? (
+    <View style={hs.status}>
+      <Icon name="check" size={16} color={MUTED} />
+      <Text style={hs.statusText}>Tudo encaixa</Text>
+    </View>
+  ) : (
+    <Text style={[hs.statusText, { marginTop: 4 }]}>Nada marcado</Text>
+  );
 
   return (
-    <Screen
-      title="Matias Sports"
-      customHead={(top) => (
-        <View style={hs.hero}>
-          <View style={hs.heroPitch} />
-          <View style={hs.heroChecks} />
-          <Image source={{ uri: BRAND_IMG.mark }} style={hs.heroPin} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
-          <View style={hs.heroFade} />
-          <View style={[hs.heroInner, { paddingTop: top + SPACE.md }]}>
-            <View style={hs.heroTop}>
-              <Image source={{ uri: BRAND_IMG.mark }} style={hs.brandMark} resizeMode="contain" />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={hs.brandName} accessibilityRole="header">
-                  Matias Sports
-                </Text>
-                <Text style={hs.heroDate}>{capitalize(formatDayLong(today))}</Text>
-              </View>
-              <Pressable onPress={() => go.newEvent()} style={({ pressed }) => [hs.plus, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Novo evento" hitSlop={8}>
-                <Icon name="plus" size={20} color={WHITE} />
-              </Pressable>
-            </View>
-            {soonConflicts.length ? (
-              <Pressable onPress={openConflicts} style={({ pressed }) => [hs.conflictPill, pressed && { opacity: 0.8 }]} accessibilityRole="button">
-                <View style={hs.conflictDot} />
-                <Text style={hs.conflictPillText}>
-                  {soonConflicts.length} {soonConflicts.length === 1 ? 'conflito' : 'conflitos'} nos próximos 14 dias
-                </Text>
-                <Icon name="chevron-right" size={13} color={WHITE} />
-              </Pressable>
-            ) : null}
-            {next ? <NextHero ev={next} tz={tz} now={now} today={today} onPress={() => go.event(next.id)} conflict={conflicts.ids.has(next.id)} /> : null}
+    <Screen title="Este fim-de-semana" subtitle={formatRangeSoft(wk.start, wk.end)}>
+      <SyncBanner />
+      {status}
+
+      {loading ? (
+        <EmptyState label="A carregar…" icon="calendar" />
+      ) : vouCount ? (
+        <View style={{ marginTop: SPACE.sm }}>
+          {!s.home ? (
+            <Pressable onPress={() => go.tab('Settings')} style={hs.homeHint} accessibilityRole="button">
+              <Icon name="home" size={16} color={ACCENT} />
+              <Text style={hs.homeHintText}>Definir a casa para ver a hora de saída</Text>
+            </Pressable>
+          ) : null}
+          {days.map((d) => (
+            <Itinerary key={d.day} d={d} tz={tz} today={today} conflicts={weekendConflicts} onOpen={openSheet} />
+          ))}
+        </View>
+      ) : nextVou ? (
+        <View style={{ marginTop: SPACE.lg, gap: SPACE.sm }}>
+          <Text style={hs.day}>Próximo compromisso</Text>
+          <NextVou ev={nextVou} tz={tz} today={today} onOpen={openSheet} leaveText={s.home ? departureLine(nextVou) : null} />
+        </View>
+      ) : null}
+
+      {route.spots.length ? (
+        <Pressable onPress={() => go.map({ start: wk.start, end: wk.end })} style={hs.mini} accessibilityRole="button" accessibilityLabel="Abrir o mapa">
+          <RouteMap data={route} home={s.home} interactive={false} small padding={36} />
+          <View style={hs.miniOpen} pointerEvents="none">
+            <Icon name="map" size={14} color={INK} />
+            <Text style={hs.miniOpenText}>Mapa</Text>
+          </View>
+        </Pressable>
+      ) : null}
+
+      <View style={hs.tvHead}>
+        <Text style={hs.tvTitle}>Na TV</Text>
+        {!watch.length ? <Text style={hs.muted}>Nada este fim-de-semana</Text> : null}
+      </View>
+      {watch.map((e) => (
+        <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={hs.tvDay}>{formatDayMedium(eventDay(e, tz)).slice(0, 3)}</Text>
+          <View style={{ flex: 1 }}>
+            <VejoRow ev={e} tz={tz} onPress={() => openSheet(e)} />
           </View>
         </View>
-      )}
-    >
-      <SyncBanner />
-      {!hasAny ? (
-        <Card>
-          <EmptyState label={loading ? 'A carregar o calendário…' : 'Ainda sem eventos'} detail="As fontes activas sincronizam automaticamente. Pode também criar eventos manuais." icon="calendar" />
-        </Card>
+      ))}
+      {nextWatch ? (
+        <Pressable onPress={() => openSheet(nextWatch)} accessibilityRole="button">
+          <Text style={hs.nextWatch}>
+            A seguir: {formatDayMedium(eventDay(nextWatch, tz), today)} {eventTime(nextWatch, tz) ?? ''} · {eventLine(nextWatch)}
+          </Text>
+        </Pressable>
       ) : null}
-
-      <SectionHeader title="Fim-de-semana" action="Ver no mapa" onAction={openWeekendOnMap} />
-      <View style={{ gap: SPACE.md }}>
-        {eachDay(wk.start, wk.end)
-          .filter((d) => d >= today)
-          .map((d) => (
-            <WeekendDay key={d} day={d} today={today} tz={tz} events={weekendEvents.filter((e) => eventDay(e, tz) === d)} conflictIds={conflicts.ids} onOpen={go.event} />
-          ))}
-      </View>
-
-      <SectionHeader title="Por fonte" />
-      <View style={hs.grid}>
-        {SOURCES.map((c) => (
-          <SourceTile key={c} category={c} ev={upcoming.find((e) => e.category === c && active(e))} tz={tz} now={now} today={today} onPress={go.event} />
-        ))}
-      </View>
-
-      <SectionHeader title="Esta semana" action="Calendário" onAction={() => { planning.setPreset('week'); planning.setView('week'); go.tab('Calendar'); }} />
-      <WeekStrip
-        events={upcoming.concat(selectEvents(events, ALL, { start: startOfWeek(today), end: addDays(today, -1) }, tz))}
-        tz={tz}
-        today={today}
-        conflictIds={conflicts.ids}
-        onDay={(d) => {
-          planning.selectDay(d);
-          planning.setView('day');
-          go.tab('Calendar');
-        }}
-      />
-
-      {hasAny ? (
-        <>
-          <SectionHeader title="Próximas semanas" />
-          <Pressable
-            onPress={openAgenda}
-            style={({ pressed }) => [hs.agenda, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
-            accessibilityLabel={`Ver agenda completa: ${agendaSummary}`}
-          >
-            <View style={hs.agendaIcon}>
-              <Icon name="calendar" size={22} color={WHITE} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={hs.agendaTitle}>Ver agenda completa</Text>
-              <Text style={hs.agendaSub} numberOfLines={1}>
-                {agendaSummary}
-              </Text>
-            </View>
-            {agendaConflicts ? <View style={hs.rowConflict} /> : null}
-            <Icon name="chevron-right" size={16} color={MUTED} />
-          </Pressable>
-        </>
-      ) : null}
+      {sheet}
     </Screen>
   );
-}
 
-// ── Hero do próximo evento: cartão sólido na cor da fonte ──────────────────
-
-function NextHero({ ev, tz, now, today, onPress, conflict }: { ev: SportEvent; tz: string; now: Date; today: string; onPress: () => void; conflict: boolean }) {
-  const cat = CATEGORIES[ev.category];
-  const cd = countdown(ev, now, tz, today);
-  const live = cd?.level === 'live';
-  const local = venueLocalTime(ev, tz);
-  const sides = matchSides(ev);
-  const gp = gpNameOf(ev);
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [hs.next, { backgroundColor: cat.solid }, pressed && { opacity: 0.92 }]} accessibilityRole="button" accessibilityLabel={`Próximo: ${eventHeadline(ev)}`}>
-      {categoryStripe(ev.category, true) ? <View style={[hs.nextStripe, { backgroundImage: categoryStripe(ev.category, true), backgroundColor: cat.hex } as object]} /> : null}
-      <View style={hs.nextTop}>
-        <Avatar category={ev.category} size={46} ring={WHITE} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={hs.nextEyebrow} numberOfLines={1}>
-            PRÓXIMO · {(ev.category === 'f1' ? 'F1' : cat.label).toUpperCase()}
-          </Text>
-          <Text style={hs.nextComp} numberOfLines={1}>
-            {gp ?? ev.competition ?? ev.competitionCode ?? ''}
-          </Text>
-        </View>
-        <View style={[hs.badge, live && { backgroundColor: 'var(--ms-loss)' }]}>
-          {live ? <View style={hs.liveDot} /> : null}
-          <Text style={[hs.badgeText, { color: live ? WHITE : cat.solid }]}>{whenBadge(ev, tz, now, today)}</Text>
-        </View>
-      </View>
-
-      {sides ? (
-        <View style={hs.matchup}>
-          <View style={hs.side}>
-            <TeamCrest name={sides[0]} size={50} />
-            <Text style={hs.sideName} numberOfLines={2}>
-              {sides[0]}
-            </Text>
-          </View>
-          <Text style={hs.vs}>vs</Text>
-          <View style={hs.side}>
-            <TeamCrest name={sides[1]} size={50} />
-            <Text style={hs.sideName} numberOfLines={2}>
-              {sides[1]}
-            </Text>
-          </View>
-        </View>
-      ) : (
-        <Text style={hs.nextTitle} numberOfLines={2}>
-          {eventHeadline(ev)}
-        </Text>
-      )}
-
-      <View style={hs.nextFoot}>
-        {ev.homeAway && ev.homeAway !== 'neutral' ? (
-          <View style={[hs.outline, ev.homeAway === 'home' && { backgroundColor: WHITE }]}>
-            <Text style={[hs.outlineText, ev.homeAway === 'home' && { color: cat.solid }]}>{ev.homeAway === 'home' ? 'CASA' : 'FORA'}</Text>
-          </View>
-        ) : null}
-        {ev.category === 'f1' ? (
-          <View style={hs.outline}>
-            <Icon name="tv" size={12} color={WHITE} />
-            <Text style={hs.outlineText}>VER NA TV{local ? ` · ${local} LOCAL` : ''}</Text>
-          </View>
-        ) : null}
-        {ev.status !== 'scheduled' ? <StatusPill ev={ev} small /> : null}
-        {conflict ? (
-          <View style={[hs.outline, { borderColor: '#FFD166' }]}>
-            <Text style={[hs.outlineText, { color: '#FFD166' }]}>CONFLITO</Text>
-          </View>
-        ) : null}
-      </View>
-      {ev.category !== 'f1' ? (
-        <View style={hs.venue}>
-          <Icon name="pin" size={13} color={WHITE_70} />
-          <Text style={hs.venueText} numberOfLines={1}>
-            {ev.venue ?? ev.city ?? 'Local desconhecido'}
-            {ev.locationPrecision === 'club' ? ' (aprox.)' : ''}
-          </Text>
-        </View>
-      ) : (
-        <View style={hs.venue}>
-          <Icon name="pin" size={13} color={WHITE_70} />
-          <Text style={hs.venueText} numberOfLines={1}>
-            {[ev.venue, ev.city].filter(Boolean).join(' · ')}
-          </Text>
-        </View>
-      )}
-    </Pressable>
-  );
-}
-
-// ── Fim-de-semana: um cartão grande por dia ────────────────────────────────
-
-type Row = { key: string; ev: SportEvent; time: string | null; title: string; sub: string; ids: string[] };
-
-function dayRows(list: SportEvent[], tz: string): Row[] {
-  const rows: Row[] = [];
-  const gps = new Map<string, Row>();
-  for (const e of list) {
-    if (e.kind === 'session' && e.parentId) {
-      const short = e.sessionType ? F1_SESSIONS[e.sessionType].label : e.title;
-      const t = eventTime(e, tz);
-      const g = gps.get(e.parentId);
-      if (g) {
-        g.sub += ` · ${short} ${t ?? ''}`.trimEnd();
-        g.ids.push(e.id);
-        continue;
-      }
-      const row: Row = { key: e.parentId, ev: e, time: t, title: gpNameOf(e) ?? 'Fórmula 1', sub: `${short} ${t ?? ''}`.trimEnd(), ids: [e.id] };
-      gps.set(e.parentId, row);
-      rows.push(row);
-      continue;
-    }
-    const sides = matchSides(e);
-    rows.push({
-      key: e.id,
-      ev: e,
-      time: eventTime(e, tz),
-      title: sides ? `${sides[0]} vs ${sides[1]}` : eventHeadline(e),
-      sub: [e.competition ?? e.competitionCode, e.venue ?? e.city].filter(Boolean).join(' · '),
-      ids: [e.id],
-    });
+  function departureLine(ev: SportEvent): string | null {
+    if (!s.home) return null;
+    const dep = departureTime(ev, s.home, s, travel);
+    return dep ? `Sair ${timeInTz(dep.leave, tz)} · ${legText(dep.leg)}` : null;
   }
-  return rows;
 }
 
-function WeekendDay({ day, today, tz, events, conflictIds, onOpen }: { day: string; today: string; tz: string; events: SportEvent[]; conflictIds: Set<string>; onOpen: (id: string) => void }) {
-  const [, m, d] = day.split('-').map(Number);
-  const rows = dayRows(events, tz);
-  const isToday = day === today;
+function Itinerary({ d, tz, today, conflicts, onOpen }: { d: PlanDay; tz: string; today: string; conflicts: ReturnType<typeof useVouConflicts>['list']; onOpen: (e: SportEvent) => void }) {
+  const s = usePlanSettings();
   return (
-    <View style={hs.dayCard}>
-      <View style={hs.dayHead}>
-        <View style={hs.dayNum}>
-          <Text style={hs.dayNumText}>{d}</Text>
-          <Text style={hs.dayMonth}>{MONTHS_SHORT[m - 1]}</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={hs.dayName}>{WEEKDAYS_LONG[weekdayOf(day)].toUpperCase()}</Text>
-          <Text style={hs.dayCount}>
-            {isToday ? 'Hoje · ' : ''}
-            {rows.length ? `${rows.length} ${rows.length === 1 ? 'evento' : 'eventos'}` : 'Livre'}
-          </Text>
-        </View>
-        <View style={hs.stack}>
-          {[...new Set(rows.map((r) => r.ev.category))].slice(0, 4).map((c, i) => (
-            <Avatar key={c} category={c} size={28} ring={SURFACE} style={{ marginLeft: i ? -8 : 0 }} />
-          ))}
-        </View>
-      </View>
-      {rows.map((r) => {
-        const cat = CATEGORIES[r.ev.category];
-        const dimmed = r.ev.status === 'cancelled' || r.ev.status === 'postponed';
+    <View style={{ marginTop: SPACE.lg }}>
+      <Text style={hs.day}>{formatDayMedium(d.day, today)}</Text>
+      {!d.stops.length ? <Text style={[hs.muted, { paddingLeft: 56, marginTop: SPACE.xs }]}>Livre</Text> : null}
+      {d.stops.map((stop) => {
+        const ev = stop.ev;
+        const clash = conflicts.find((c) => c.b.id === ev.id);
+        const who = ev.category === 'tomas' || ev.category === 'vasco' ? ev.category === 'tomas' ? 'Tomás' : 'Vasco' : null;
+        const place = placeLabel(ev);
+        const line1 = who ? `${who}, ${placeShort(ev)}` : eventLine(ev);
+        const end = timeInTz(planEnd(ev, s), tz);
+        const line2 = who ? [eventLine(ev), place ? `termina ${end}` : null].filter(Boolean).join(' · ') : vouSubline(ev, null);
         return (
-          <Pressable key={r.key} onPress={() => onOpen(r.ev.kind === 'session' && r.ev.parentId ? r.ev.parentId : r.ev.id)} style={({ pressed }) => [hs.row, pressed && { opacity: 0.7 }]} accessibilityRole="button">
-            <View style={[hs.rowBar, { backgroundColor: cat.hex }]} />
-            <Text style={[hs.rowTime, !r.time && { color: 'var(--ms-warn-ink)', fontSize: 12 }]}>{r.time ?? 'A DEF.'}</Text>
-            <Avatar category={r.ev.category} size={30} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[hs.rowTitle, dimmed && { textDecorationLine: 'line-through', color: MUTED }]} numberOfLines={1}>
-                {r.title}
-              </Text>
-              <Text style={hs.rowSub} numberOfLines={1}>
-                {r.sub}
-              </Text>
+          <View key={ev.id}>
+            {clash ? (
+              <View style={hs.stepRow}>
+                <Text style={hs.stepTime} />
+                <View style={{ flex: 1, paddingBottom: SPACE.sm }}>
+                  <AlertLine text={describeVouConflict(clash)} />
+                </View>
+              </View>
+            ) : stop.leave && stop.leg ? (
+              <View style={hs.stepRow}>
+                <Text style={hs.stepTime}>{timeInTz(stop.leave, tz)}</Text>
+                <Text style={[hs.muted, { flex: 1, paddingBottom: SPACE.sm }]}>
+                  {stop.from === 'prev' ? 'Seguir directo' : 'Sair de casa'}
+                  {stop.leg.min > 0 ? ` · ${legText(stop.leg)}` : ''}
+                </Text>
+              </View>
+            ) : null}
+            <View style={hs.stepRow}>
+              <Text style={[hs.stepTime, { paddingTop: 20 }]}>{eventTime(ev, tz) ?? '—'}</Text>
+              <View style={{ flex: 1, marginBottom: SPACE.sm }}>
+                <VouCard ev={ev} tz={tz} showTime={false} line1={line1} line2={line2} avatar={34} alert={!!clash || conflicts.some((c) => c.a.id === ev.id)} onPress={() => onOpen(ev)} />
+              </View>
             </View>
-            {r.ev.category === 'f1' ? <Icon name="tv" size={15} color={LABEL} /> : null}
-            {r.ids.some((id) => conflictIds.has(id)) ? <View style={hs.rowConflict} /> : null}
-          </Pressable>
+          </View>
         );
       })}
     </View>
   );
 }
 
-// ── Grelha de fontes: cartões sólidos com o próximo evento de cada uma ────
-
-function SourceTile({ category, ev, tz, now, today, onPress }: { category: Category; ev?: SportEvent; tz: string; now: Date; today: string; onPress: (id: string) => void }) {
-  const cat = CATEGORIES[category];
-  let line = 'Sem eventos marcados';
-  if (ev) {
-    if (ev.kind === 'session') line = gpNameOf(ev) ?? eventHeadline(ev);
-    else if (ev.opponent) line = `${ev.homeAway === 'away' ? '@' : 'vs'} ${ev.opponent}`;
-    else line = eventHeadline(ev);
-  }
+function NextVou({ ev, tz, today, onOpen, leaveText }: { ev: SportEvent; tz: string; today: string; onOpen: (e: SportEvent) => void; leaveText: string | null }) {
   return (
-    <Pressable
-      onPress={() => ev && onPress(ev.kind === 'session' && ev.parentId ? ev.parentId : ev.id)}
-      disabled={!ev}
-      style={({ pressed }) => [hs.tile, { backgroundColor: cat.solid }, pressed && { opacity: 0.88 }]}
-      accessibilityRole="button"
-      accessibilityLabel={`${cat.label}: ${line}`}
-    >
-      {categoryStripe(category) ? <View style={[hs.tileStripe, { backgroundImage: categoryStripe(category), backgroundColor: cat.hex } as object]} /> : null}
-      <View style={hs.tileTop}>
-        <Avatar category={category} size={34} ring={WHITE} />
-        <Text style={hs.tileLabel} numberOfLines={1}>
-          {cat.label.toUpperCase()}
-        </Text>
-      </View>
-      <Text style={hs.tileLine} numberOfLines={2}>
-        {line}
+    <View style={{ gap: SPACE.xs }}>
+      <Text style={hs.muted}>
+        {formatDayMedium(eventDay(ev, tz), today)}
+        {leaveText ? ` · ${leaveText}` : ''}
       </Text>
-      {ev ? (
-        <View style={hs.tileBadge}>
-          <Text style={[hs.tileBadgeText, { color: cat.solid }]} numberOfLines={1}>
-            {whenBadge(ev, tz, now, today)}
-          </Text>
-        </View>
-      ) : null}
-    </Pressable>
-  );
-}
-
-function WeekStrip({ events, tz, today, onDay, conflictIds }: { events: SportEvent[]; tz: string; today: string; onDay: (d: string) => void; conflictIds: Set<string> }) {
-  const start = startOfWeek(today);
-  const days = eachDay(start, addDays(start, 6));
-  const byDay = new Map<string, SportEvent[]>();
-  for (const e of events) {
-    const d = eventDay(e, tz);
-    if (d < start || d > days[6]) continue;
-    const l = byDay.get(d);
-    if (l) l.push(e);
-    else byDay.set(d, [e]);
-  }
-  return (
-    <Card padded={false}>
-      <View style={hs.week}>
-        {days.map((d) => {
-          const list = byDay.get(d) ?? [];
-          const cats = CATEGORY_ORDER.filter((c) => list.some((e) => e.category === c));
-          const isToday = d === today;
-          const past = d < today;
-          return (
-            <Pressable key={d} onPress={() => onDay(d)} style={({ pressed }) => [hs.weekDay, isToday && { backgroundColor: tint(ACCENT, 12) }, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`${formatDayLong(d)}: ${list.length} eventos`}>
-              <Text style={[hs.weekWd, isToday && { color: ACCENT }]}>{WEEKDAYS_SHORT[weekdayOf(d)]}</Text>
-              <Text style={[hs.weekNum, past && { color: LABEL }, isToday && { color: ACCENT }]}>{Number(d.slice(8))}</Text>
-              <View style={hs.dots}>
-                {cats.slice(0, 3).map((c) => (
-                  <View key={c} style={[hs.dot, { backgroundColor: CATEGORIES[c].hex, opacity: past ? 0.4 : 1 }]} />
-                ))}
-              </View>
-              {list.some((e) => conflictIds.has(e.id)) && !past ? <View style={hs.weekConflict} /> : <View style={{ height: 4 }} />}
-            </Pressable>
-          );
-        })}
-      </View>
-    </Card>
+      <VouCard ev={ev} tz={tz} line2={vouSubline(ev, null)} onPress={() => onOpen(ev)} />
+    </View>
   );
 }
 
 const hs = StyleSheet.create({
-  // Hero próprio na paleta Frio do ícone: gradiente azul-noite → cobalto (→ turquesa no claro),
-  // com o motivo do pin (relvado às riscas, xadrez) em baixa opacidade.
-  hero: { position: 'relative', overflow: 'hidden', backgroundColor: '#0B1A2E', backgroundImage: 'var(--ms-hero-bg)', marginBottom: SPACE.sm } as object,
-  heroPitch: { position: 'absolute', top: 0, right: 0, width: '62%', height: '58%', opacity: 0.5, backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.07) 0 22px, rgba(255,255,255,0) 22px 44px)', maskImage: 'linear-gradient(200deg, #000 20%, transparent 75%)', WebkitMaskImage: 'linear-gradient(200deg, #000 20%, transparent 75%)' } as object,
-  heroChecks: { position: 'absolute', top: 0, left: 0, width: 120, height: 110, opacity: 0.07, backgroundImage: 'conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0)', backgroundSize: '22px 22px', maskImage: 'linear-gradient(135deg, #000 10%, transparent 70%)', WebkitMaskImage: 'linear-gradient(135deg, #000 10%, transparent 70%)' } as object,
-  heroPin: { position: 'absolute', right: -46, top: 18, width: 190, height: 275, opacity: 0.16, transform: [{ rotate: '12deg' }] },
-  heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 70, backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0), var(--ms-bg))` } as object,
-  heroInner: { paddingHorizontal: SPACE.lg, paddingBottom: SPACE.lg },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, marginBottom: SPACE.sm },
-  brandMark: { width: 30, height: 43 },
-  brandName: { color: WHITE, fontSize: 24, fontWeight: '800', letterSpacing: -0.4, lineHeight: 28 },
-  heroDate: { color: WHITE_70, fontSize: 13, fontWeight: '600', marginTop: 1 },
-  plus: { width: 38, height: 38, borderRadius: 19, backgroundColor: WHITE_20, alignItems: 'center', justifyContent: 'center' },
-  conflictPill: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACE.sm, paddingHorizontal: 12, paddingVertical: 6, borderRadius: RADIUS.pill, backgroundColor: 'rgba(240,180,41,0.22)', borderWidth: 1, borderColor: 'rgba(240,180,41,0.6)' },
-  conflictDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#F0B429' },
-  conflictPillText: { color: WHITE, fontSize: 12, fontWeight: '700' },
-  next: { marginTop: SPACE.lg, borderRadius: 22, padding: SPACE.lg, gap: SPACE.md, overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.35)' } as object,
-  nextStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 6 },
-  nextTop: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
-  nextEyebrow: { ...LABEL_TEXT, color: WHITE_70 },
-  nextComp: { color: WHITE, fontSize: 15, fontWeight: '700', marginTop: 2 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: WHITE, borderRadius: RADIUS.pill, paddingHorizontal: 12, paddingVertical: 6 },
-  badgeText: { fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: WHITE },
-  matchup: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: SPACE.md, paddingVertical: SPACE.xs },
-  side: { flex: 1, alignItems: 'center', gap: SPACE.sm },
-  sideName: { color: WHITE, fontSize: 16, fontWeight: '800', textAlign: 'center', lineHeight: 20 },
-  vs: { color: WHITE_70, fontSize: 15, fontWeight: '800', marginTop: 16, letterSpacing: 1 },
-  nextTitle: { color: WHITE, fontSize: 26, fontWeight: '900', letterSpacing: -0.4, lineHeight: 31 },
-  nextFoot: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
-  outline: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5, borderColor: WHITE, borderRadius: RADIUS.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  outlineText: { color: WHITE, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
-  venue: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: -2 },
-  venueText: { color: WHITE_70, fontSize: 13, flexShrink: 1 },
-  dayCard: { backgroundColor: SURFACE, borderRadius: RADIUS.lg, overflow: 'hidden', ...CARD_SHADOW },
-  dayHead: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, padding: SPACE.md, paddingLeft: SPACE.lg },
-  dayNum: { width: 48, height: 48, borderRadius: 14, backgroundColor: INK, alignItems: 'center', justifyContent: 'center' },
-  dayNumText: { color: BG, fontSize: 20, fontWeight: '900', lineHeight: 22 },
-  dayMonth: { color: BG, fontSize: 9, fontWeight: '800', letterSpacing: 1 },
-  dayName: { color: INK, fontSize: 17, fontWeight: '900', letterSpacing: 2.5 },
-  dayCount: { color: MUTED, fontSize: 13, marginTop: 1 },
-  stack: { flexDirection: 'row', alignItems: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, paddingVertical: 10, paddingRight: SPACE.md, borderTopWidth: 1, borderTopColor: HAIRLINE },
-  rowBar: { width: 4, alignSelf: 'stretch', borderTopRightRadius: 2, borderBottomRightRadius: 2 },
-  rowTime: { width: 46, fontSize: 15, fontWeight: '800', color: INK, fontVariant: ['tabular-nums'] },
-  rowTitle: { fontSize: 15, fontWeight: '700', color: INK },
-  rowSub: { fontSize: 12.5, color: MUTED, marginTop: 1 },
-  rowConflict: { width: 8, height: 8, borderRadius: 4, backgroundColor: ALERT },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.md },
-  tile: { width: '47.5%', flexGrow: 1, minHeight: 138, borderRadius: RADIUS.lg, padding: SPACE.md, gap: SPACE.sm, overflow: 'hidden', ...CARD_SHADOW } as object,
-  tileStripe: { position: 'absolute', left: 0, top: 0, right: 0, height: 4 },
-  tileTop: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
-  tileLabel: { color: WHITE, fontSize: 13, fontWeight: '900', letterSpacing: 1.5, flexShrink: 1 },
-  tileLine: { color: WHITE, fontSize: 15, fontWeight: '700', lineHeight: 19, flex: 1 },
-  tileBadge: { alignSelf: 'flex-start', backgroundColor: WHITE, borderRadius: RADIUS.pill, paddingHorizontal: 9, paddingVertical: 3, maxWidth: '100%' } as object,
-  tileBadgeText: { fontSize: 10.5, fontWeight: '900', letterSpacing: 0.4 },
-  week: { flexDirection: 'row', padding: SPACE.sm, gap: 2 },
-  weekDay: { flex: 1, alignItems: 'center', paddingVertical: SPACE.sm, borderRadius: 12, gap: 3, minHeight: 72 },
-  weekWd: { ...LABEL_TEXT, fontSize: 10, color: LABEL },
-  weekNum: { fontSize: 18, fontWeight: '800', color: INK },
-  dots: { flexDirection: 'row', gap: 3, height: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  agenda: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, padding: SPACE.md, backgroundColor: SURFACE, borderRadius: RADIUS.lg, ...CARD_SHADOW },
-  agendaIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#1556D6', alignItems: 'center', justifyContent: 'center' },
-  agendaTitle: { color: INK, fontSize: 16, fontWeight: '800' },
-  agendaSub: { color: MUTED, fontSize: 13, marginTop: 2 },
-  weekConflict: { width: 14, height: 3, borderRadius: 2, backgroundColor: ALERT, marginTop: 1 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginTop: 4 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  statusText: { fontSize: 15, fontWeight: '600', color: MUTED },
+  day: { fontSize: 15, fontWeight: '600', color: MUTED, marginBottom: SPACE.sm },
+  muted: { fontSize: 15, color: MUTED },
+  stepRow: { flexDirection: 'row', gap: SPACE.md, alignItems: 'flex-start' },
+  stepTime: { width: 44, textAlign: 'right', fontSize: 15, color: MUTED, fontVariant: ['tabular-nums'] },
+  homeHint: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, backgroundColor: SURFACE_2, borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, minHeight: 44, marginTop: SPACE.md },
+  homeHintText: { fontSize: 15, color: ACCENT, flex: 1 },
+  mini: { height: 178, borderRadius: 16, overflow: 'hidden', marginTop: SPACE.lg, backgroundColor: SURFACE_2 },
+  miniOpen: { position: 'absolute', right: 10, top: 10, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'var(--ms-surface)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 } as any,
+  miniOpenText: { fontSize: 13, color: INK },
+  tvHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: SPACE.lg, marginBottom: SPACE.xs, paddingHorizontal: 2 },
+  tvTitle: { fontSize: 15, fontWeight: '600', color: INK },
+  tvDay: { width: 32, fontSize: 13, color: MUTED },
+  nextWatch: { fontSize: 13, color: MUTED, textAlign: 'right', paddingHorizontal: 2, marginTop: 2 },
 });

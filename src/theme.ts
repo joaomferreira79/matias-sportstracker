@@ -1,6 +1,6 @@
-// Tokens do design system — a mesma linguagem do Matias Foot: tokens como
-// variáveis CSS (valores em `themeCss.ts`), cartões arredondados, sombras
-// suaves, etiquetas em maiúsculas estreitas e nenhum emoji como vocabulário.
+// Tokens do design system: tokens como variáveis CSS (valores em
+// `themeCss.ts`), cartões arredondados, sombras suaves e tipografia simples
+// (ver `TYPE`). A cor fica para a pessoa (foto/faixa) e para os alertas.
 //
 // Armadilhas do react-native-web (herdadas e verificadas no Matias Foot):
 // - uma cor só passa se for hex/rgb conhecido ou se COMEÇAR por `var(` — por
@@ -33,11 +33,20 @@ export const ALERT_INK = '#2B1D00';
 export const RADIUS = { sm: 8, md: 14, lg: 20, pill: 999 };
 export const SPACE = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 
+// Tipografia: uma família (a do sistema), dois pesos (400 e 600; 700 só no
+// título do ecrã) e quatro tamanhos. Nada em maiúsculas espaçadas.
+export const TYPE = {
+  title: { fontSize: 28, fontWeight: '700' as const, letterSpacing: -0.3 },
+  body: { fontSize: 17, fontWeight: '400' as const },
+  base: { fontSize: 15, fontWeight: '400' as const },
+  small: { fontSize: 13, fontWeight: '400' as const },
+};
+export const W = { regular: '400' as const, semibold: '600' as const };
+
+/** Rótulo de secção: 13 semibold, em sentence case. */
 export const LABEL_TEXT = {
-  fontSize: 11,
-  fontWeight: '800' as const,
-  letterSpacing: 1.1,
-  textTransform: 'uppercase' as const,
+  fontSize: 13,
+  fontWeight: '600' as const,
 };
 
 export function tint(color: string, pct: number): string {

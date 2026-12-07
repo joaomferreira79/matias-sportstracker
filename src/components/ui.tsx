@@ -22,9 +22,9 @@ import {
 } from '../theme';
 import { Icon, type IconName } from './Icon';
 
-// Primitivos partilhados por todos os ecrãs. Mesmas regras do Matias Foot:
-// cartões arredondados com sombra suave, etiquetas curtas em maiúsculas,
-// alvos de toque ≥ 44 px, estados de pressão discretos.
+// Primitivos partilhados por todos os ecrãs: cartões arredondados com sombra
+// suave, texto em sentence case, alvos de toque ≥ 44 px, estados de pressão
+// discretos.
 
 export function Card({ children, style, onPress, padded = true }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; padded?: boolean }) {
   const body = [s.card, padded && s.cardPad, style];
@@ -272,25 +272,25 @@ export const s = StyleSheet.create({
   cardPad: { padding: SPACE.lg },
   pressed: { opacity: 0.7 },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: SPACE.xl, marginBottom: SPACE.sm, paddingHorizontal: 2, gap: SPACE.sm },
-  sectionAction: { color: ACCENT, fontSize: 14, fontWeight: '600' },
-  pill: { borderWidth: 1, borderRadius: RADIUS.pill, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
+  sectionAction: { color: ACCENT, fontSize: 15, fontWeight: '400' },
+  pill: { borderWidth: 1, borderRadius: RADIUS.pill, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' },
   pillSmall: { paddingHorizontal: 6, paddingVertical: 1 },
-  pillText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
-  pillTextSmall: { fontSize: 10, letterSpacing: 0.5 },
+  pillText: { fontSize: 13, fontWeight: '600' },
+  pillTextSmall: { fontSize: 13 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: RADIUS.pill, borderWidth: 1, borderColor: HAIRLINE, backgroundColor: SURFACE },
   chipDot: { width: 8, height: 8, borderRadius: 4 },
-  chipText: { fontSize: 14, fontWeight: '600' },
+  chipText: { fontSize: 15, fontWeight: '400' },
   seg: { flexDirection: 'row', backgroundColor: SURFACE_2, borderRadius: 12, padding: 3, borderWidth: 1, borderColor: HAIRLINE },
   segItem: { flex: 1, minHeight: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingHorizontal: 8 },
   segOn: { backgroundColor: SURFACE, boxShadow: '0 1px 4px rgba(16,24,40,0.12)' } as any,
-  segText: { fontSize: 13, fontWeight: '600', color: MUTED },
-  segTextOn: { color: INK },
+  segText: { fontSize: 15, fontWeight: '400', color: MUTED },
+  segTextOn: { color: INK, fontWeight: '600' },
   btn: { minHeight: 48, borderRadius: 14, paddingHorizontal: SPACE.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.sm },
-  btnText: { fontSize: 16, fontWeight: '700' },
+  btnText: { fontSize: 17, fontWeight: '600' },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   empty: { alignItems: 'center', paddingVertical: SPACE.xl, paddingHorizontal: SPACE.lg, gap: SPACE.sm },
   emptyIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  emptyLabel: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  emptyLabel: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
   emptyDetail: { fontSize: 13, color: MUTED, textAlign: 'center', lineHeight: 18, maxWidth: 300 },
   sheetWrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
@@ -305,10 +305,10 @@ export const s = StyleSheet.create({
   },
   grabber: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: HAIRLINE, marginBottom: SPACE.xs },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: SPACE.lg, paddingRight: SPACE.xs },
-  sheetTitle: { fontSize: 18, fontWeight: '800', color: INK },
+  sheetTitle: { fontSize: 17, fontWeight: '600', color: INK, flex: 1 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: 56, paddingVertical: SPACE.sm },
   listIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: tint(ACCENT, 12), alignItems: 'center', justifyContent: 'center' },
-  listTitle: { fontSize: 15, fontWeight: '600', color: INK },
+  listTitle: { fontSize: 15, fontWeight: '400', color: INK },
   listDetail: { fontSize: 13, color: MUTED, marginTop: 2, lineHeight: 17 },
   toggle: { width: 50, height: 30, borderRadius: 15, padding: 2 },
   knob: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFFFFF', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' } as any,

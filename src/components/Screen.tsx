@@ -1,7 +1,8 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View, type ScrollViewProps } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BG, INK, LABEL_TEXT, MUTED, SPACE } from '../theme';
+import { ACCENT, BG, INK, LABEL_TEXT, MUTED, SPACE } from '../theme';
+import { Icon } from './Icon';
 
 export const TAB_BAR_HEIGHT = 58;
 
@@ -16,6 +17,9 @@ export function Screen({
   header,
   scrollRef,
   customHead,
+  subtitle,
+  onBack,
+  backLabel = 'Voltar',
   ...rest
 }: {
   title: string;
@@ -28,15 +32,27 @@ export function Screen({
   scrollRef?: React.Ref<ScrollView>;
   /** Substitui o título grande (ex.: hero da Home). Recebe a margem superior segura. */
   customHead?: (topInset: number) => React.ReactNode;
+  /** Linha por baixo do título (15, cinzento). */
+  subtitle?: React.ReactNode;
+  /** Ecrãs empilhados (Descobrir, …): botão de voltar por cima do título. */
+  onBack?: () => void;
+  backLabel?: string;
 } & ScrollViewProps) {
   const insets = useSafeAreaInsets();
   const head = customHead ? customHead(insets.top) : (
     <View style={[sc.head, { paddingTop: insets.top + SPACE.md }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
+        {onBack ? (
+          <Pressable onPress={onBack} style={sc.back} accessibilityRole="button" accessibilityLabel={backLabel} hitSlop={8}>
+            <Icon name="chevron-left" size={20} color={ACCENT} />
+            <Text style={sc.backText}>{backLabel}</Text>
+          </Pressable>
+        ) : null}
         {eyebrow ? <Text style={sc.eyebrow}>{eyebrow}</Text> : null}
         <Text style={sc.title} accessibilityRole="header" numberOfLines={1}>
           {title}
         </Text>
+        {subtitle ? (typeof subtitle === 'string' ? <Text style={sc.subtitle}>{subtitle}</Text> : subtitle) : null}
       </View>
       {right ? <View style={sc.right}>{right}</View> : null}
     </View>
@@ -66,7 +82,10 @@ const sc = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },
   head: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: SPACE.lg, paddingBottom: SPACE.md, gap: SPACE.sm },
   eyebrow: { ...LABEL_TEXT, color: MUTED, marginBottom: 2 },
-  title: { fontSize: 32, fontWeight: '800', color: INK, letterSpacing: -0.6 },
+  title: { fontSize: 28, fontWeight: '700', color: INK, letterSpacing: -0.3 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 2, marginBottom: -4 },
   pad: { paddingHorizontal: SPACE.lg },
+  subtitle: { fontSize: 15, color: MUTED, marginTop: 2 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: -6, marginBottom: SPACE.sm, alignSelf: 'flex-start', minHeight: 32 },
+  backText: { fontSize: 17, color: ACCENT },
 });

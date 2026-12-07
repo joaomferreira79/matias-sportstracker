@@ -1,11 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { Category } from '../model/types';
+import { DEFAULT_DURATION_MIN, DEFAULT_MARGIN_MIN, defaultAttendanceFor, type Attendance, type Home } from '../utils/plan';
 import { REMOTE_SOURCES, useEvents, type RemoteSource } from '../store/EventsContext';
 import { useThemeMode } from '../store/ThemeContext';
 import { DEFAULT_TZ, tzLabel } from '../utils/time';
-import { ACCENT, HAIRLINE, INK, LABEL, MUTED, SPACE, TEXT } from '../theme';
+import { ACCENT, ALERT, HAIRLINE, INK, LABEL, MUTED, RADIUS, SPACE, SURFACE_2, TEXT } from '../theme';
 import { Screen } from '../components/Screen';
-import { Button, Card, ListRow, SectionHeader, Segmented, Sheet } from '../components/ui';
+import { Button, Card, ListRow, SectionHeader, Segmented, Sheet, Toggle } from '../components/ui';
 import { relativeTime, useNow } from '../components/SyncStatus';
 import { Icon } from '../components/Icon';
 import { useGo } from '../navigation';
@@ -34,6 +36,8 @@ export default function SettingsScreen() {
   const go = useGo();
   useNow(30000);
   const [tzOpen, setTzOpen] = useState(false);
+  const [homeOpen, setHomeOpen] = useState(false);
+  const [srcOpen, setSrcOpen] = useState<RemoteSource | null>(null);
   const [hiddenOpen, setHiddenOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -66,6 +70,41 @@ export default function SettingsScreen() {
 
   return (
     <Screen title="Definições">
+      <SectionHeader title="Casa" />
+      <Card padded={false}>
+        <ListRow
+          icon="home"
+          title={ev.prefs.home ? ev.prefs.home.label : 'Definir a morada de casa'}
+          detail={ev.prefs.home ? 'Ponto de partida para a hora de saída' : 'Para calcular a hora de saída e o tempo de viagem'}
+          onPress={() => setHomeOpen(true)}
+          right={<Icon name="chevron-right" size={16} color={LABEL} />}
+        />
+      </Card>
+      <Text style={ss.note}>Guardada só neste dispositivo.</Text>
+
+      <SectionHeader title="Fontes" />
+      <Card padded={false}>
+        {REMOTE_SOURCES.map((src, i) => {
+          const st = ev.sources[src];
+          const on = ev.prefs.enabled[src];
+          const att = defaultAttendanceFor(src as Category, ev.prefs);
+          const status = !on ? 'Desactivada' : ev.syncing[src] ? 'A sincronizar…' : st.error ? `Erro: ${st.error}` : st.lastSync ? `Actualizado ${relativeTime(st.lastSync)}` : 'Ainda não sincronizado';
+          return (
+            <Pressable key={src} onPress={() => setSrcOpen(src)} style={[ss.srcRow, i > 0 && { borderTopWidth: 1, borderTopColor: HAIRLINE }]} accessibilityRole="button">
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={ss.srcTitle}>{SOURCE_NAME[src]}</Text>
+                <Text style={[ss.srcDetail, st.error && on ? { color: ALERT } : null]} numberOfLines={1}>
+                  {on ? `${att === 'vou' ? 'Vou' : 'Vejo'} · ` : ''}
+                  {status}
+                </Text>
+              </View>
+              <Icon name="chevron-right" size={16} color={LABEL} />
+            </Pressable>
+          );
+        })}
+      </Card>
+      <Text style={ss.note}>{ev.online ? 'Actualizam sozinhas ao abrir a app.' : 'Sem ligação. A mostrar os últimos dados guardados.'}</Text>
+
       <SectionHeader title="Aparência" />
       <Segmented
         options={[
@@ -82,36 +121,10 @@ export default function SettingsScreen() {
         <ListRow icon="clock" title={tzOptions.find((t) => t.tz === tz)?.label ?? tz} detail={`${tzLabel(tz)} · todas as horas são mostradas neste fuso`} onPress={() => setTzOpen(true)} right={<Icon name="chevron-right" size={16} color={LABEL} />} />
       </Card>
 
-      <SectionHeader title="Sincronização" action="Actualizar tudo" onAction={() => ev.sync(undefined, true)} />
+      <SectionHeader title="Mais" />
       <Card padded={false}>
-        {REMOTE_SOURCES.map((src, i) => {
-          const st = ev.sources[src];
-          const on = ev.prefs.enabled[src];
-          const status = !on ? 'Desactivada' : ev.syncing[src] ? 'A sincronizar…' : st.error ? `Erro: ${st.error}` : st.lastSync ? `Actualizado ${relativeTime(st.lastSync)}` : 'Ainda não sincronizado';
-          return (
-            <View key={src} style={[ss.srcRow, i > 0 && { borderTopWidth: 1, borderTopColor: HAIRLINE }]}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={ss.srcTitle}>{SOURCE_NAME[src]}</Text>
-                <Text style={[ss.srcDetail, st.error && on ? { color: 'var(--ms-loss)' } : null]} numberOfLines={2}>
-                  {status}
-                  {on && st.upstreamUpdatedAt ? ` · dados da fonte de ${relativeTime(st.upstreamUpdatedAt)}` : ''}
-                </Text>
-              </View>
-              {on ? (
-                <Pressable onPress={() => ev.sync(src, true)} style={ss.refresh} accessibilityRole="button" accessibilityLabel={`Actualizar ${SOURCE_NAME[src]}`}>
-                  <Icon name="refresh" size={18} color={ACCENT} />
-                </Pressable>
-              ) : null}
-            </View>
-          );
-        })}
-      </Card>
-      <Text style={ss.note}>
-        {ev.online ? 'Actualização automática ao abrir a app: jogos dos miúdos a cada 30 min, Benfica a cada 3 h, F1 a cada 6 h.' : 'Sem ligação. A mostrar os últimos dados guardados.'}
-      </Text>
-
-      <SectionHeader title="Eventos" />
-      <Card padded={false}>
+        <ListRow icon="compass" title="Descobrir" detail="Competições, sugestões e outras fontes" onPress={() => go.discover()} right={<Icon name="chevron-right" size={16} color={LABEL} />} />
+        <View style={ss.div} />
         <ListRow icon="plus" title="Novo evento manual" onPress={() => go.newEvent()} right={<Icon name="chevron-right" size={16} color={LABEL} />} />
         <View style={ss.div} />
         <ListRow icon="eye-off" title="Eventos escondidos" detail={`${ev.prefs.hiddenIds.length} escondidos`} onPress={() => setHiddenOpen(true)} right={<Icon name="chevron-right" size={16} color={LABEL} />} />
@@ -157,12 +170,15 @@ export default function SettingsScreen() {
       <SectionHeader title="Sobre" />
       <Card>
         <Text style={ss.about}>
-          <Text style={{ fontWeight: '800', color: INK }}>Matias Sports</Text> · da família Matias Foot
+          <Text style={{ fontWeight: '600', color: INK }}>Matias Sports</Text>
         </Text>
         <Text style={ss.credits}>
           Futebol de formação: zerozero.pt via Matias Foot. Benfica: fixtur.es. Fórmula 1: Jolpica-F1 (dados não oficiais). Mapa: © OpenStreetMap, OpenFreeMap, MapLibre. Os horários podem mudar; confirme sempre na fonte oficial.
         </Text>
       </Card>
+
+      <HomeSheet visible={homeOpen} onClose={() => setHomeOpen(false)} home={ev.prefs.home} onSave={(home) => ev.setPrefs({ home })} />
+      {srcOpen ? <SourceSheet src={srcOpen} onClose={() => setSrcOpen(null)} /> : null}
 
       <Sheet visible={tzOpen} onClose={() => setTzOpen(false)} title="Fuso horário">
         <Card padded={false}>
@@ -204,14 +220,165 @@ export default function SettingsScreen() {
   );
 }
 
+const MARGIN_OPTIONS = ['0', '10', '15', '30', '45'] as const;
+const DURATION_OPTIONS = ['60', '90', '105', '120', '150'] as const;
+const nearest = (opts: readonly string[], v: number) => opts.reduce((a, b) => (Math.abs(Number(b) - v) < Math.abs(Number(a) - v) ? b : a));
+
+function SourceSheet({ src, onClose }: { src: RemoteSource; onClose: () => void }) {
+  const ev = useEvents();
+  const cat = src as Category;
+  const st = ev.sources[src];
+  const on = ev.prefs.enabled[src];
+  const att = defaultAttendanceFor(cat, ev.prefs);
+  const margin = ev.prefs.marginMin[cat] ?? DEFAULT_MARGIN_MIN;
+  const duration = ev.prefs.durationMin[cat] ?? DEFAULT_DURATION_MIN[cat];
+  return (
+    <Sheet visible onClose={onClose} title={SOURCE_NAME[src]}>
+      <View style={{ gap: SPACE.lg, paddingBottom: SPACE.lg }}>
+        <View style={ss.toggleRow}>
+          <Text style={ss.srcTitle}>Mostrar esta fonte</Text>
+          <Toggle value={on} onChange={(v) => ev.setSourceEnabled(src, v)} label="Mostrar esta fonte" />
+        </View>
+        <View style={{ gap: SPACE.sm }}>
+          <Text style={ss.label}>Por omissão</Text>
+          <Segmented<Attendance>
+            options={[
+              { value: 'vou', label: 'Vou' },
+              { value: 'vejo', label: 'Vejo' },
+            ]}
+            value={att}
+            onChange={(v) => ev.setPrefs({ defaultAttendance: { ...ev.prefs.defaultAttendance, [cat]: v } })}
+          />
+          <Text style={ss.hint}>Pode mudar cada jogo na sua folha.</Text>
+        </View>
+        <View style={{ gap: SPACE.sm }}>
+          <Text style={ss.label}>Chegar antes (min)</Text>
+          <Segmented options={MARGIN_OPTIONS.map((v) => ({ value: v, label: v }))} value={nearest(MARGIN_OPTIONS, margin)} onChange={(v) => ev.setPrefs({ marginMin: { ...ev.prefs.marginMin, [cat]: Number(v) } })} />
+        </View>
+        <View style={{ gap: SPACE.sm }}>
+          <Text style={ss.label}>Duração (min)</Text>
+          <Segmented options={DURATION_OPTIONS.map((v) => ({ value: v, label: v }))} value={nearest(DURATION_OPTIONS, duration)} onChange={(v) => ev.setPrefs({ durationMin: { ...ev.prefs.durationMin, [cat]: Number(v) } })} />
+          <Text style={ss.hint}>Usada para ver se dá tempo de chegar ao jogo seguinte.</Text>
+        </View>
+        <View style={ss.toggleRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={ss.srcTitle}>Sincronização</Text>
+            <Text style={[ss.srcDetail, st.error ? { color: ALERT } : null]}>{ev.syncing[src] ? 'A sincronizar…' : st.error ? `Erro: ${st.error}` : st.lastSync ? `Actualizado ${relativeTime(st.lastSync)}` : 'Ainda não sincronizado'}</Text>
+          </View>
+          {on ? (
+            <Pressable onPress={() => ev.sync(src, true)} style={ss.refresh} accessibilityRole="button" accessibilityLabel={`Actualizar ${SOURCE_NAME[src]}`}>
+              <Icon name="refresh" size={18} color={ACCENT} />
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </Sheet>
+  );
+}
+
+function HomeSheet({ visible, onClose, home, onSave }: { visible: boolean; onClose: () => void; home: Home | null; onSave: (h: Home | null) => void }) {
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<Home[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = (h: Home | null) => {
+    onSave(h);
+    setQ('');
+    setResults(null);
+    setError(null);
+    onClose();
+  };
+  const search = async () => {
+    if (q.trim().length < 3) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await fetch(`/api/geocode?q=${encodeURIComponent(q.trim())}`);
+      if (!r.ok) throw new Error();
+      const list = (await r.json()) as Home[];
+      setResults(list);
+    } catch {
+      setError('Não foi possível pesquisar. Tente outra vez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const locate = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setError('Localização indisponível neste dispositivo.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(5));
+        const lon = Number(pos.coords.longitude.toFixed(5));
+        let label = 'A minha localização';
+        try {
+          const r = await fetch(`/api/geocode?lat=${lat}&lon=${lon}`);
+          if (r.ok) label = ((await r.json()) as Home).label || label;
+        } catch {
+          /* fica a etiqueta genérica */
+        }
+        setBusy(false);
+        save({ lat, lon, label });
+      },
+      () => {
+        setBusy(false);
+        setError('Sem acesso à localização.');
+      },
+      { enableHighAccuracy: false, timeout: 10000 }
+    );
+  };
+
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Casa">
+      <View style={{ gap: SPACE.md, paddingBottom: SPACE.lg }}>
+        {home ? <Text style={ss.hint}>Actual: {home.label}</Text> : null}
+        <View style={ss.search}>
+          <Icon name="search" size={17} color={MUTED} />
+          <TextInput value={q} onChangeText={setQ} onSubmitEditing={search} returnKeyType="search" placeholder="Rua, número, localidade" placeholderTextColor={LABEL} style={ss.searchInput} accessibilityLabel="Morada" />
+          {busy ? <ActivityIndicator size="small" /> : null}
+        </View>
+        <Button label="Procurar" kind="secondary" onPress={search} disabled={q.trim().length < 3 || busy} />
+        {results ? (
+          results.length ? (
+            <Card padded={false}>
+              {results.map((r, i) => (
+                <React.Fragment key={`${r.lat},${r.lon}`}>
+                  {i > 0 ? <View style={ss.div} /> : null}
+                  <ListRow icon="pin" title={r.label} onPress={() => save(r)} />
+                </React.Fragment>
+              ))}
+            </Card>
+          ) : (
+            <Text style={ss.hint}>Sem resultados.</Text>
+          )
+        ) : null}
+        <Button label="Usar a minha localização" kind="ghost" icon="locate" onPress={locate} disabled={busy} />
+        {home ? <Button label="Remover a casa" kind="ghost" icon="trash" onPress={() => save(null)} /> : null}
+        {error ? <Text style={[ss.hint, { color: ALERT }]}>{error}</Text> : null}
+        <Text style={ss.hint}>A morada fica só neste dispositivo. A pesquisa usa o OpenStreetMap.</Text>
+      </View>
+    </Sheet>
+  );
+}
+
 const ss = StyleSheet.create({
   srcRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md, minHeight: 56 },
-  srcTitle: { fontSize: 15, fontWeight: '700', color: INK },
-  srcDetail: { fontSize: 12.5, color: MUTED, marginTop: 2 },
+  srcTitle: { fontSize: 15, fontWeight: '600', color: INK },
+  srcDetail: { fontSize: 13, color: MUTED, marginTop: 2 },
   refresh: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  note: { fontSize: 12, color: MUTED, marginTop: SPACE.sm, lineHeight: 17, paddingHorizontal: 2 },
+  note: { fontSize: 13, color: MUTED, marginTop: SPACE.sm, lineHeight: 18, paddingHorizontal: 2 },
   div: { height: 1, backgroundColor: HAIRLINE, marginLeft: SPACE.lg },
   about: { fontSize: 15, color: TEXT },
-  credits: { fontSize: 12, color: MUTED, marginTop: SPACE.sm, lineHeight: 17 },
-  restore: { fontSize: 14, fontWeight: '700', color: ACCENT },
+  credits: { fontSize: 13, color: MUTED, marginTop: SPACE.sm, lineHeight: 18 },
+  restore: { fontSize: 15, fontWeight: '600', color: ACCENT },
+  label: { fontSize: 13, fontWeight: '600', color: MUTED },
+  hint: { fontSize: 13, color: MUTED, lineHeight: 18 },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.md, minHeight: 44 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, backgroundColor: SURFACE_2, borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, minHeight: 44 },
+  searchInput: { flex: 1, fontSize: 17, color: INK, outlineStyle: 'none' } as any,
 });

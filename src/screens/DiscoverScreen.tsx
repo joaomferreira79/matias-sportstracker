@@ -11,10 +11,10 @@ import { formatDayRelative } from '../utils/time';
 import { HAIRLINE, INK, LABEL, LABEL_TEXT, MUTED, RADIUS, SPACE, SURFACE_2, TEXT, tint } from '../theme';
 import { Screen } from '../components/Screen';
 import { Card, EmptyState, GradientBand, Pill, SectionHeader, Toggle } from '../components/ui';
-import { EventCard } from '../components/EventCard';
+import { placeLabel, VouCard } from '../components/EventCard';
 import { relativeTime, useNow } from '../components/SyncStatus';
 import { Icon, type IconName } from '../components/Icon';
-import { useGo } from '../navigation';
+import { useGo, useRootNav } from '../navigation';
 
 const SOURCE_META: Record<RemoteSource, { title: string; detail: string; icon: IconName; provider: string }> = {
   tomas: { title: 'Tomás', detail: 'Jogos da equipa do Tomás', icon: 'ball', provider: 'zerozero.pt via Matias Foot' },
@@ -67,6 +67,7 @@ export default function DiscoverScreen() {
   const { sources, prefs, setPrefs, setSourceEnabled, byId, syncing } = useEvents();
   const { today } = usePlanning();
   const go = useGo();
+  const nav = useRootNav();
   const now = useNow(60000);
   const tz = prefs.timezone;
   const [query, setQuery] = useState('');
@@ -94,7 +95,7 @@ export default function DiscoverScreen() {
   };
 
   return (
-    <Screen title="Descobrir" eyebrow="Fontes e interesses">
+    <Screen title="Descobrir" onBack={() => (nav.canGoBack() ? nav.goBack() : go.tab('Settings'))}>
       <View style={ds.search}>
         <Icon name="search" size={17} color={MUTED} />
         <TextInput value={query} onChangeText={setQuery} placeholder="Procurar equipa, competição, recinto…" placeholderTextColor={LABEL} style={ds.searchInput} accessibilityLabel="Procurar" />
@@ -111,7 +112,7 @@ export default function DiscoverScreen() {
           {results.length ? (
             <View style={{ gap: SPACE.sm }}>
               {results.map((e) => (
-                <EventCard key={e.id} ev={e} tz={tz} today={today} onPress={() => go.event(e.id)} showDay={eventDay(e, tz)} />
+                <VouCard key={e.id} ev={e} tz={tz} line2={[formatDayRelative(eventDay(e, tz), today), placeLabel(e)].filter(Boolean).join(' · ')} onPress={() => go.event(e.id)} />
               ))}
             </View>
           ) : (
@@ -232,22 +233,22 @@ export default function DiscoverScreen() {
 
 const ds = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, backgroundColor: SURFACE_2, borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, minHeight: 44 },
-  searchInput: { flex: 1, fontSize: 16, color: INK, paddingVertical: 8, outlineStyle: 'none' } as any,
+  searchInput: { flex: 1, fontSize: 15, color: INK, paddingVertical: 8, outlineStyle: 'none' } as any,
   srcRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, padding: SPACE.md, paddingLeft: SPACE.lg },
   srcIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  srcTitle: { fontSize: 16, fontWeight: '700', color: INK },
+  srcTitle: { fontSize: 15, fontWeight: '600', color: INK },
   srcDetail: { fontSize: 13, color: MUTED, marginTop: 1 },
   srcFoot: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingHorizontal: SPACE.lg, paddingBottom: SPACE.md, minHeight: 28 },
-  srcMeta: { fontSize: 12, color: MUTED, fontWeight: '600', flexShrink: 1 },
+  srcMeta: { fontSize: 13, color: MUTED, fontWeight: '600', flexShrink: 1 },
   comps: { borderTopWidth: 1, borderTopColor: HAIRLINE, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.sm },
   compRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.md, minHeight: 44 },
-  compLabel: { flex: 1, fontSize: 14, color: TEXT, fontWeight: '600' },
-  provider: { fontSize: 11.5, color: LABEL, marginTop: SPACE.xs },
-  sugTitle: { fontSize: 16, fontWeight: '700', color: INK },
+  compLabel: { flex: 1, fontSize: 15, color: TEXT, fontWeight: '600' },
+  provider: { fontSize: 13.5, color: LABEL, marginTop: SPACE.xs },
+  sugTitle: { fontSize: 15, fontWeight: '600', color: INK },
   sugDetail: { fontSize: 13, color: MUTED },
-  rules: { fontSize: 12, color: LABEL, marginTop: SPACE.sm, lineHeight: 17, paddingHorizontal: 2 },
+  rules: { fontSize: 13, color: LABEL, marginTop: SPACE.sm, lineHeight: 17, paddingHorizontal: 2 },
   soonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
   soon: { width: '48.5%', backgroundColor: SURFACE_2, borderRadius: RADIUS.md, padding: SPACE.md, gap: 4, borderWidth: 1, borderColor: HAIRLINE, borderStyle: 'dashed' } as any,
-  soonTitle: { fontSize: 14, fontWeight: '700', color: TEXT, marginTop: 2 },
-  soonDetail: { fontSize: 12, color: MUTED, lineHeight: 16, marginBottom: 4 },
+  soonTitle: { fontSize: 15, fontWeight: '600', color: TEXT, marginTop: 2 },
+  soonDetail: { fontSize: 13, color: MUTED, lineHeight: 16, marginBottom: 4 },
 });

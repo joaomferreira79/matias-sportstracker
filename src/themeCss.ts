@@ -23,7 +23,7 @@ const LIGHT: Record<string, string> = {
   '--ms-warn-bg': '#FFF8E1',
   '--ms-warn-border': '#FFE082',
   '--ms-warn-ink': '#7D5A00',
-  '--ms-alert': '#F5A524',
+  '--ms-alert': '#D92D20',
   '--ms-shadow': '#101828',
   '--ms-card-shadow': '0 1px 2px rgba(16,24,40,0.05), 0 6px 18px rgba(16,24,40,0.06)',
   '--ms-tabbar': 'rgba(255,255,255,0.94)',
@@ -57,7 +57,7 @@ const DARK: Record<string, string> = {
   '--ms-warn-bg': '#2B2410',
   '--ms-warn-border': '#5C4A12',
   '--ms-warn-ink': '#F5C77E',
-  '--ms-alert': '#F0B429',
+  '--ms-alert': '#FF6B5E',
   '--ms-shadow': '#000000',
   '--ms-card-shadow': '0 1px 2px rgba(0,0,0,0.3)',
   '--ms-tabbar': 'rgba(27,31,38,0.94)',
@@ -106,6 +106,11 @@ export function installThemeCss() {
     '.ms-pin.sel .ms-pin-c{box-shadow:0 0 0 3px var(--ms-surface),0 0 0 5px var(--pin);}',
     '.ms-pin .ms-pin-n{position:absolute;right:-6px;top:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:var(--ms-ink);color:var(--ms-bg);font:800 10px/18px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;box-sizing:border-box;}',
     '.maplibregl-ctrl-attrib{font-size:10px;}',
+    '.ms-pin.sm{width:30px;height:36px;}',
+    '.ms-pin.sm .ms-pin-c{width:30px;height:30px;border-width:2px;font-size:10px;}',
+    '.ms-pin.sm::after{left:10px;top:27px;border-width:5px;border-top-width:7px;}',
+    '.ms-home{width:28px;height:28px;border-radius:999px;background:var(--ms-ink);border:3px solid var(--ms-surface);box-sizing:border-box;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35);}',
+    '.ms-home svg{width:14px;height:14px;}',
   ].join('\n');
 }
 

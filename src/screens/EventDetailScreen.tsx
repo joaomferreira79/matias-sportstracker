@@ -6,14 +6,15 @@ import type { SportEvent } from '../model/types';
 import { CATEGORIES, F1_SESSIONS, SOURCE_LABEL, categoryStripe } from '../model/categories';
 import { useEvents } from '../store/EventsContext';
 import { usePlanning } from '../store/PlanningContext';
-import { useConflicts } from '../store/useSelection';
+import { useVouConflicts } from '../store/usePlan';
 import { compareEvents, eventDay, eventTime, hasCoords, isHiddenEvent, venueDay, venueLocalTime } from '../utils/events';
-import { CONFLICT_LABEL, describeConflict } from '../utils/conflicts';
+import { describeVouConflict } from '../utils/plan';
 import { countdown } from '../utils/countdown';
 import { formatDayDetail, formatDayLong, formatDayRelative, formatDayShort, timeInTz, tzLabel } from '../utils/time';
 import { ACCENT, ALERT, BG, HAIRLINE, INK, LABEL, LABEL_TEXT, MUTED, RADIUS, SPACE, SURFACE_2, TEXT, tint } from '../theme';
 import { Button, Card, EmptyState, IconButton, Pill } from '../components/ui';
 import { eventHeadline, matchSides, StatusPill } from '../components/EventCard';
+import { AttendanceSwitch, useDepartureLine } from '../components/EventSheet';
 import { Avatar, TeamCrest } from '../components/Brand';
 import { OpponentBlock, useOpponent } from '../components/Opponent';
 import { MapChooser, relativeTime, useNow } from '../components/SyncStatus';
@@ -27,11 +28,12 @@ export default function EventDetailScreen() {
   const insets = useSafeAreaInsets();
   const { byId, prefs, events, hideEvent, deleteManual } = useEvents();
   const planning = usePlanning();
-  const conflicts = useConflicts();
+  const conflicts = useVouConflicts();
   const now = useNow();
   const tz = prefs.timezone;
   const ev = byId.get(route.params?.id ?? '');
   const opponent = useOpponent(ev);
+  const departure = useDepartureLine(ev ?? null);
   const [mapOpen, setMapOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -58,16 +60,6 @@ export default function EventDetailScreen() {
   const cd = ev.kind !== 'gp' ? countdown(ev, now, tz, planning.today) : null;
   const visible = events.some((e) => e.id === ev.id);
 
-  const showInCalendar = () => {
-    planning.focusEvent(ev.kind === 'gp' && sessions[0] ? sessions[0].id : ev.id, day);
-    go.tab('Calendar');
-  };
-  const showOnMap = () => {
-    planning.selectDay(day);
-    if (ev.kind === 'gp' && sessions.length) planning.setRange({ start: eventDay(sessions[0], tz), end: eventDay(sessions[sessions.length - 1], tz) });
-    planning.selectEvent(ev.id);
-    go.tab('Map');
-  };
 
   const kicker = ev.kind === 'session' && parent ? parent.title : ev.competition;
   const title = ev.kind === 'session' && ev.sessionType ? F1_SESSIONS[ev.sessionType].label : eventHeadline(ev);
@@ -89,8 +81,8 @@ export default function EventDetailScreen() {
             <Avatar category={ev.category} size={48} ring="#FFFFFF" />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={ds.heroEyebrow} numberOfLines={1}>
-                {cat.label.toUpperCase()}
-                {ev.kind === 'gp' ? ` · RONDA ${ev.round ?? ''}` : ''}
+                {cat.label}
+                {ev.kind === 'gp' ? ` · ronda ${ev.round ?? ''}` : ''}
               </Text>
               {kicker ? (
                 <Text style={ds.heroKicker} numberOfLines={2}>
@@ -129,13 +121,7 @@ export default function EventDetailScreen() {
           <View style={ds.heroPills}>
             {ev.homeAway && ev.homeAway !== 'neutral' ? (
               <View style={[ds.outline, ev.homeAway === 'home' && { backgroundColor: '#FFFFFF' }]}>
-                <Text style={[ds.outlineText, ev.homeAway === 'home' && { color: cat.solid }]}>{ev.homeAway === 'home' ? 'CASA' : 'FORA'}</Text>
-              </View>
-            ) : null}
-            {ev.category === 'f1' ? (
-              <View style={ds.outline}>
-                <Icon name="tv" size={12} color="#FFFFFF" />
-                <Text style={ds.outlineText}>VER NA TV · NÃO CONTA PARA CONFLITOS</Text>
+                <Text style={[ds.outlineText, ev.homeAway === 'home' && { color: cat.solid }]}>{ev.homeAway === 'home' ? 'Casa' : 'Fora'}</Text>
               </View>
             ) : null}
           </View>
@@ -186,10 +172,18 @@ export default function EventDetailScreen() {
             />
           </Card>
 
-          <View style={ds.actions}>
-            <Button label="No calendário" icon="calendar" kind="secondary" onPress={showInCalendar} style={{ flex: 1 }} />
-            <Button label="No mapa" icon="map" kind="secondary" onPress={showOnMap} disabled={!hasCoords(ev) && !sessions.some(hasCoords)} style={{ flex: 1 }} />
-          </View>
+          {ev.kind !== 'gp' ? (
+            <>
+              <View style={ds.attend}>
+                <AttendanceSwitch ev={ev} />
+              </View>
+              {departure ? (
+                <Card padded={false}>
+                  <InfoRow icon="car" title={departure} onPress={hasCoords(ev) ? () => go.map({ start: day, end: day, focus: ev.id }) : undefined} right={hasCoords(ev) ? <Text style={ds.link}>Mapa</Text> : undefined} last />
+                </Card>
+              ) : null}
+            </>
+          ) : null}
 
           {opponent ? (
             <>
@@ -224,11 +218,10 @@ export default function EventDetailScreen() {
                   const other = c.a.id === ev.id || sessions.some((s) => s.id === c.a.id) ? c.b : c.a;
                   return (
                     <Pressable key={c.id} onPress={() => go.event(other.id)} style={[ds.conflict, i > 0 && { borderTopWidth: 1, borderTopColor: HAIRLINE }]}>
-                      <View style={[ds.conflictBar, { backgroundColor: c.kind === 'close' ? tint(ALERT, 35) : ALERT }]} />
+                      <View style={[ds.conflictBar, { backgroundColor: ALERT }]} />
                       <View style={{ flex: 1 }}>
-                        <Text style={[LABEL_TEXT, { color: 'var(--ms-warn-ink)' }]}>{CONFLICT_LABEL[c.kind]}</Text>
                         <Text style={ds.conflictTitle}>{eventHeadline(other)}</Text>
-                        <Text style={ds.conflictDetail}>{describeConflict(c)}</Text>
+                        <Text style={[ds.conflictDetail, { color: ALERT }]}>{describeVouConflict(c)}</Text>
                       </View>
                       <Icon name="chevron-right" size={16} color={LABEL} />
                     </Pressable>
@@ -350,7 +343,7 @@ function SessionList({ sessions, tz, now, today, onOpen, conflictIds }: { sessio
                     <Text style={[ds.sessCodeText, main && { color: '#FFFFFF' }]}>{meta?.short ?? ''}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={[ds.sessTitle, past && { color: MUTED }, main && { fontWeight: '800' }]}>{meta?.label ?? s.title}</Text>
+                    <Text style={[ds.sessTitle, past && { color: MUTED }, main && { fontWeight: '600' }]}>{meta?.label ?? s.title}</Text>
                     {cd && !past ? <Text style={[ds.sessDetail, cd.level === 'live' && { color: ALERT }]}>{cd.text}</Text> : null}
                     {past ? <Text style={ds.sessDetail}>Terminada</Text> : null}
                   </View>
@@ -372,33 +365,34 @@ const ds = StyleSheet.create({
   heroStripe: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 5 },
   heroHead: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, paddingHorizontal: SPACE.lg, marginTop: SPACE.xs },
   heroEyebrow: { ...LABEL_TEXT, color: 'rgba(255,255,255,0.75)' },
-  heroKicker: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', marginTop: 2 },
-  heroTitle: { color: '#FFFFFF', fontSize: 30, fontWeight: '900', letterSpacing: -0.5, lineHeight: 35, paddingHorizontal: SPACE.lg, marginTop: SPACE.lg },
-  heroResult: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', paddingHorizontal: SPACE.lg },
+  heroKicker: { color: '#FFFFFF', fontSize: 15, fontWeight: '600', marginTop: 2 },
+  heroTitle: { color: '#FFFFFF', fontSize: 28, fontWeight: '700', lineHeight: 35, paddingHorizontal: SPACE.lg, marginTop: SPACE.lg },
+  heroResult: { color: '#FFFFFF', fontSize: 28, fontWeight: '700', paddingHorizontal: SPACE.lg },
   badge: { backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  badgeText: { fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
+  badgeText: { fontSize: 13, fontWeight: '700' },
   matchup: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: SPACE.lg, marginTop: SPACE.xl, gap: SPACE.sm },
   side: { flex: 1, alignItems: 'center', gap: SPACE.sm },
-  sideName: { color: '#FFFFFF', fontSize: 17, fontWeight: '800', textAlign: 'center', lineHeight: 21 },
-  vs: { color: 'rgba(255,255,255,0.75)', fontSize: 16, fontWeight: '800', marginTop: 20, letterSpacing: 1 },
-  score: { color: '#FFFFFF', fontSize: 30, fontWeight: '900', marginTop: 10, letterSpacing: 0, fontVariant: ['tabular-nums'] },
+  sideName: { color: '#FFFFFF', fontSize: 17, fontWeight: '600', textAlign: 'center', lineHeight: 21 },
+  vs: { color: 'rgba(255,255,255,0.75)', fontSize: 15, fontWeight: '700', marginTop: 20 },
+  score: { color: '#FFFFFF', fontSize: 28, fontWeight: '700', marginTop: 10, fontVariant: ['tabular-nums'] },
   heroPills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, paddingHorizontal: SPACE.lg, marginTop: SPACE.lg },
   outline: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  outlineText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
+  outlineText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  attend: { marginBottom: SPACE.md },
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SPACE.sm, paddingTop: SPACE.sm },
   head: { paddingHorizontal: SPACE.lg, gap: 6, marginTop: SPACE.md },
-  kicker: { fontSize: 14, color: MUTED, marginTop: 2 },
-  title: { fontSize: 28, fontWeight: '800', color: INK, letterSpacing: -0.5, lineHeight: 33 },
-  result: { fontSize: 22, fontWeight: '800', color: INK, fontVariant: ['tabular-nums'] },
+  kicker: { fontSize: 15, color: MUTED, marginTop: 2 },
+  title: { fontSize: 28, fontWeight: '700', color: INK, lineHeight: 33 },
+  result: { fontSize: 28, fontWeight: '700', color: INK, fontVariant: ['tabular-nums'] },
   pills: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: SPACE.xs },
   changed: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'var(--ms-warn-bg)', borderRadius: RADIUS.sm, padding: SPACE.sm, marginTop: SPACE.sm },
-  changedText: { fontSize: 12.5, color: 'var(--ms-warn-ink)', flex: 1 },
+  changedText: { fontSize: 13, color: 'var(--ms-warn-ink)', flex: 1 },
   body: { paddingHorizontal: SPACE.lg, marginTop: SPACE.lg },
   info: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md, minHeight: 56 },
   infoIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: SURFACE_2, alignItems: 'center', justifyContent: 'center' },
   infoTitle: { fontSize: 15, fontWeight: '600', color: INK },
-  infoDetail: { fontSize: 12.5, color: MUTED, marginTop: 2, lineHeight: 17 },
-  link: { fontSize: 14, fontWeight: '700', color: ACCENT },
+  infoDetail: { fontSize: 13, color: MUTED, marginTop: 2, lineHeight: 17 },
+  link: { fontSize: 15, fontWeight: '700', color: ACCENT },
   actions: { flexDirection: 'row', gap: SPACE.sm, marginTop: SPACE.md },
   section: { ...LABEL_TEXT, color: LABEL, marginTop: SPACE.xl, marginBottom: SPACE.sm, marginLeft: 2 },
   parentRow: { flexDirection: 'row', alignItems: 'center', padding: SPACE.lg },
@@ -406,16 +400,16 @@ const ds = StyleSheet.create({
   parentDetail: { fontSize: 13, color: MUTED, marginTop: 2 },
   conflict: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, padding: SPACE.md, paddingLeft: SPACE.lg },
   conflictBar: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
-  conflictTitle: { fontSize: 14, fontWeight: '700', color: INK, marginTop: 2 },
-  conflictDetail: { fontSize: 12.5, color: MUTED, marginTop: 2 },
+  conflictTitle: { fontSize: 15, fontWeight: '700', color: INK, marginTop: 2 },
+  conflictDetail: { fontSize: 13, color: MUTED, marginTop: 2 },
   notes: { fontSize: 15, color: TEXT, lineHeight: 21 },
-  note: { fontSize: 12.5, color: MUTED, textAlign: 'center', lineHeight: 17 },
+  note: { fontSize: 13, color: MUTED, textAlign: 'center', lineHeight: 17 },
   sessDay: { ...LABEL_TEXT, color: LABEL, paddingHorizontal: SPACE.lg, paddingTop: SPACE.md, paddingBottom: 2 },
   sess: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, paddingHorizontal: SPACE.lg, paddingVertical: 10, minHeight: 50 },
   sessTime: { width: 44, fontSize: 15, fontWeight: '700', color: INK, fontVariant: ['tabular-nums'] },
   sessCode: { minWidth: 40, paddingHorizontal: 6, height: 24, borderRadius: 6, backgroundColor: SURFACE_2, alignItems: 'center', justifyContent: 'center' },
-  sessCodeText: { fontSize: 11, fontWeight: '800', color: TEXT, letterSpacing: 0.4 },
+  sessCodeText: { fontSize: 13, fontWeight: '700', color: TEXT },
   sessTitle: { fontSize: 15, fontWeight: '600', color: INK },
-  sessDetail: { fontSize: 12, color: MUTED, marginTop: 1 },
+  sessDetail: { fontSize: 13, color: MUTED, marginTop: 1 },
   sessConflict: { width: 8, height: 8, borderRadius: 4, backgroundColor: ALERT },
 });
