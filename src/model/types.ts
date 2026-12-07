@@ -37,6 +37,12 @@ export interface Participant {
 export interface SportEvent {
   /** Identificador interno estável (`mf:…`, `benfica:…`, `selecao:…`, `f1:…`, `manual:…`). */
   id: string;
+  /**
+   * Ids anteriores do mesmo evento (p.ex. a chave sintética de um jogo da MF
+   * antes de o zerozero lhe dar id). Esconder, links e "ALTERADO" resolvem
+   * também por estes.
+   */
+  aliasIds?: string[];
   source: SourceId;
   /** Identificador na fonte externa (id zerozero, UID do ICS, época-ronda). */
   externalId?: string;

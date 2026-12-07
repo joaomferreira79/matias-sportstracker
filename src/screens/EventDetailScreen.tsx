@@ -7,7 +7,7 @@ import { CATEGORIES, F1_SESSIONS, SOURCE_LABEL, categoryStripe } from '../model/
 import { useEvents } from '../store/EventsContext';
 import { usePlanning } from '../store/PlanningContext';
 import { useConflicts } from '../store/useSelection';
-import { compareEvents, eventDay, eventTime, hasCoords, venueDay, venueLocalTime } from '../utils/events';
+import { compareEvents, eventDay, eventTime, hasCoords, isHiddenEvent, venueDay, venueLocalTime } from '../utils/events';
 import { CONFLICT_LABEL, describeConflict } from '../utils/conflicts';
 import { countdown } from '../utils/countdown';
 import { formatDayDetail, formatDayLong, formatDayRelative, formatDayShort, timeInTz, tzLabel } from '../utils/time';
@@ -47,7 +47,7 @@ export default function EventDetailScreen() {
   }
 
   const cat = CATEGORIES[ev.category];
-  const hidden = prefs.hiddenIds.includes(ev.id);
+  const hidden = isHiddenEvent(ev, prefs.hiddenIds);
   const sessions = ev.kind === 'gp' ? [...byId.values()].filter((e) => e.parentId === ev.id).sort(compareEvents) : [];
   const parent = ev.parentId ? byId.get(ev.parentId) : undefined;
   const siblings = parent ? [...byId.values()].filter((e) => e.parentId === parent.id).sort(compareEvents) : [];

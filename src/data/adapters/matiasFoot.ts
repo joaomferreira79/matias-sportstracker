@@ -24,7 +24,8 @@ export interface MfPlayer {
 }
 
 export interface MfGame {
-  id: string;
+  /** Id do jogo no zerozero; a MF devolve `null` nos jogos futuros. */
+  id: string | null;
   date: string;
   time?: string | null;
   homeTeam: string;
@@ -103,6 +104,21 @@ export function dropExcludedCompetitions(events: SportEvent[]): SportEvent[] {
   return events.filter((e) => !isExcludedCompetition(e.source, { id: e.competitionId, name: e.competition }));
 }
 
+/**
+ * Chave estável para jogos sem id na MF (jogos futuros): data + equipas.
+ * Uma equipa não joga duas vezes no mesmo dia contra o mesmo adversário, por
+ * isso a competição não é precisa — e não a incluir permite que o mesmo jogo
+ * listado em duas competições continue a ser deduplicado.
+ */
+export function mfFallbackKey(g: Pick<MfGame, 'date' | 'homeTeam' | 'awayTeam'>, player: Pick<MfPlayer, 'id'>): string {
+  const slug = (s: string) => normName(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
+  return `mf:${player.id}:${g.date}:${slug(g.homeTeam)}-v-${slug(g.awayTeam)}`;
+}
+
+function hasRealId(id: unknown): id is string | number {
+  return (typeof id === 'string' && id.trim() !== '' && id !== 'null' && id !== 'undefined') || typeof id === 'number';
+}
+
 export function mfGameToEvent(
   g: MfGame,
   player: MfPlayer,
@@ -120,11 +136,16 @@ export function mfGameToEvent(
   const played = !!g.isPlayed || !!(g.score && /\d/.test(g.score));
   const status = g.postponed ? 'postponed' : played ? 'finished' : timed ? 'scheduled' : 'provisional';
   const loc = resolveLocation({ venueName: g.venue, homeTeam: g.homeTeam, level: 'youth' });
+  // Id real do zerozero quando existe; senão a chave sintética. Quando o id
+  // real chega, a chave sintética fica como alias (o evento continua escondido).
+  const fallback = mfFallbackKey(g, player);
+  const real = hasRealId(g.id);
 
   return {
-    id: `mf:${player.id}:${g.id}`,
+    id: real ? `mf:${player.id}:${g.id}` : fallback,
+    aliasIds: real ? [fallback] : undefined,
     source: player.id,
-    externalId: g.id,
+    externalId: real ? String(g.id) : undefined,
     sport: 'football',
     category: player.id,
     kind: 'match',

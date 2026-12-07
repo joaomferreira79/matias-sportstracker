@@ -20,10 +20,12 @@ function fieldsChanged(prev: SportEvent, next: SportEvent): string[] {
 }
 
 export function mergeSourceEvents(prev: SportEvent[], next: SportEvent[], now: Date = new Date()): SportEvent[] {
-  const before = new Map(prev.map((e) => [e.id, e]));
+  const before = new Map<string, SportEvent>();
+  // Indexa também pelos aliases: um jogo da MF que ganha id real não perde o "ALTERADO".
+  for (const e of prev) for (const id of [e.id, ...(e.aliasIds ?? [])]) if (!before.has(id)) before.set(id, e);
   const nowIso = now.toISOString();
   return next.map((n) => {
-    const p = before.get(n.id);
+    const p = before.get(n.id) ?? n.aliasIds?.map((a) => before.get(a)).find(Boolean);
     if (!p) return n;
     const fields = fieldsChanged(p, n);
     if (fields.length) return { ...n, changed: { fields, at: nowIso } };

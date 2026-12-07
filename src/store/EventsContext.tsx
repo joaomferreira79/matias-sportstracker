@@ -5,6 +5,7 @@ import { fetchBenfica } from '../data/adapters/benfica';
 import { fetchSelecao } from '../data/adapters/selecao';
 import { fetchF1 } from '../data/adapters/f1';
 import { mergeSourceEvents } from '../utils/sync';
+import { eventIds, isHiddenEvent } from '../utils/events';
 import { DEFAULT_TZ } from '../utils/time';
 import { KEYS, readJson, writeJson } from './storage';
 
@@ -66,7 +67,9 @@ function loadSources(): Sources {
 
 function loadPrefs(): Prefs {
   const p = readJson<Partial<Prefs>>(KEYS.prefs, {});
-  return { ...DEFAULT_PREFS, ...p, enabled: { ...DEFAULT_PREFS.enabled, ...(p.enabled ?? {}) } };
+  // `mf:<jogador>:null` vinha dos jogos futuros sem id (antes da chave estável): já não corresponde a nenhum jogo.
+  const hiddenIds = (p.hiddenIds ?? []).filter((id) => !/^mf:[a-z]+:null$/.test(id));
+  return { ...DEFAULT_PREFS, ...p, hiddenIds, enabled: { ...DEFAULT_PREFS.enabled, ...(p.enabled ?? {}) } };
 }
 
 interface EventsCtx {
@@ -176,7 +179,7 @@ export function EventsProvider({ children }: { children: React.ReactNode }) {
     for (const s of REMOTE_SOURCES) {
       if (!prefs.enabled[s]) continue;
       for (const e of sources[s].events) {
-        if (hidden.has(e.id)) continue;
+        if (isHiddenEvent(e, hidden)) continue;
         if (e.competitionCode && unfollowed.has(`${s}:${e.competitionCode}`)) continue;
         out.push(e);
       }
@@ -187,10 +190,14 @@ export function EventsProvider({ children }: { children: React.ReactNode }) {
   const byId = useMemo(() => {
     const m = new Map<string, SportEvent>();
     // Inclui escondidos e fontes desligadas: um link para um evento continua a abrir.
+    // Os aliases (ids antigos) vêm primeiro para o id actual ganhar em caso de choque.
+    for (const s of REMOTE_SOURCES) for (const e of sources[s].events) for (const a of e.aliasIds ?? []) if (!m.has(a)) m.set(a, e);
     for (const s of REMOTE_SOURCES) for (const e of sources[s].events) m.set(e.id, e);
     for (const e of manual) m.set(e.id, e);
     return m;
   }, [sources, manual]);
+  const byIdRef = useRef(byId);
+  byIdRef.current = byId;
 
   const setPrefs = useCallback((p: Partial<Prefs>) => setPrefsState((cur) => ({ ...cur, ...p })), []);
 
@@ -215,10 +222,13 @@ export function EventsProvider({ children }: { children: React.ReactNode }) {
   const deleteManual = useCallback((id: string) => setManual((list) => list.filter((e) => e.id !== id)), []);
 
   const hideEvent = useCallback((id: string, hidden: boolean) => {
-    setPrefsState((cur) => ({
-      ...cur,
-      hiddenIds: hidden ? [...new Set([...cur.hiddenIds, id])] : cur.hiddenIds.filter((x) => x !== id),
-    }));
+    setPrefsState((cur) => {
+      if (hidden) return { ...cur, hiddenIds: [...new Set([...cur.hiddenIds, id])] };
+      // Mostrar remove também os ids antigos do mesmo evento.
+      const ev = byIdRef.current.get(id);
+      const drop = new Set(ev ? [id, ...eventIds(ev)] : [id]);
+      return { ...cur, hiddenIds: cur.hiddenIds.filter((x) => !drop.has(x)) };
+    });
   }, []);
 
   const exportData = useCallback(

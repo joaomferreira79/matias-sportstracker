@@ -5,7 +5,7 @@ import { CATEGORIES } from '../model/categories';
 import { REMOTE_SOURCES, useEvents, type RemoteSource } from '../store/EventsContext';
 import { usePlanning } from '../store/PlanningContext';
 import { competitionOptions } from '../store/useSelection';
-import { compareEvents, eventDay, hasCoords, haversineKm, isUpcoming } from '../utils/events';
+import { compareEvents, eventDay, hasCoords, haversineKm, isHiddenEvent, isUpcoming } from '../utils/events';
 import { normName } from '../data/venues';
 import { formatDayRelative } from '../utils/time';
 import { HAIRLINE, INK, LABEL, LABEL_TEXT, MUTED, RADIUS, SPACE, SURFACE_2, TEXT, tint } from '../theme';
@@ -74,7 +74,7 @@ export default function DiscoverScreen() {
 
   const all = useMemo(() => [...byId.values()], [byId]);
   const busyDays = useMemo(() => new Set(all.filter((e) => e.category === 'tomas' || e.category === 'vasco').map((e) => eventDay(e, tz))), [all, tz]);
-  const suggestions = useMemo(() => buildSuggestions(all.filter((e) => e.source !== 'manual' && prefs.enabled[e.source as RemoteSource] && !prefs.hiddenIds.includes(e.id)), now, tz, today, busyDays), [all, prefs, now, tz, today, busyDays]);
+  const suggestions = useMemo(() => buildSuggestions(all.filter((e) => e.source !== 'manual' && prefs.enabled[e.source as RemoteSource] && !isHiddenEvent(e, prefs.hiddenIds)), now, tz, today, busyDays), [all, prefs, now, tz, today, busyDays]);
 
   const results = useMemo(() => {
     const q = normName(query);

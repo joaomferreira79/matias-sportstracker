@@ -7,6 +7,17 @@ export function startDate(ev: SportEvent): Date {
   return new Date(ev.start);
 }
 
+/** Todos os ids pelos quais o evento já foi conhecido (actual + aliases). */
+export function eventIds(ev: Pick<SportEvent, 'id' | 'aliasIds'>): string[] {
+  return ev.aliasIds?.length ? [ev.id, ...ev.aliasIds] : [ev.id];
+}
+
+/** Escondido pelo id actual ou por um id anterior (p.ex. antes de a MF dar id ao jogo). */
+export function isHiddenEvent(ev: Pick<SportEvent, 'id' | 'aliasIds'>, hiddenIds: Iterable<string>): boolean {
+  const set = hiddenIds instanceof Set ? (hiddenIds as Set<string>) : new Set(hiddenIds);
+  return eventIds(ev).some((id) => set.has(id));
+}
+
 /** Fim efectivo (ou início, se não houver fim). */
 export function endDate(ev: SportEvent): Date {
   return new Date(ev.end ?? ev.start);

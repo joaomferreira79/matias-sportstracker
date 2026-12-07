@@ -10,6 +10,7 @@ import { findDuplicates, mergeSourceEvents } from '../src/utils/sync';
 import { groupByDay, selectEvents } from '../src/utils/select';
 import { CATEGORY_ORDER, F1_SESSION_ORDER } from '../src/model/categories';
 import type { SportEvent } from '../src/model/types';
+import { isHiddenEvent } from '../src/utils/events';
 
 const LIS = 'Europe/Lisbon';
 
@@ -184,6 +185,31 @@ describe('Benfica (iCalendar)', () => {
 describe('Matias Foot', () => {
   const tomas = MF_FALLBACK_PLAYERS[0];
   const comp = tomas.competitions[0];
+
+  it('dá ids estáveis e distintos a jogos futuros sem id e mantém-nos escondidos quando chega o id real', () => {
+    const base = { time: '11:00', isTeamGame: true, isFuture: true, score: null, venue: null };
+    const g1 = { ...base, id: null, date: '2026-09-12', homeTeam: 'Benfica', awayTeam: 'Sporting' };
+    const g2 = { ...base, id: null, date: '2026-09-19', homeTeam: 'Porto', awayTeam: 'Benfica' };
+    const a = mfGameToEvent(g1, tomas, comp, 'x');
+    const b = mfGameToEvent(g2, tomas, comp, 'x');
+    expect(a.id).not.toContain('null');
+    expect(a.id).not.toBe(b.id);
+    expect(a.id).toBe('mf:tomas:2026-09-12:benfica-v-sporting');
+    // Estável entre sincronizações e independente da competição em que aparece.
+    expect(mfGameToEvent({ ...g1 }, tomas, tomas.competitions[1], 'y').id).toBe(a.id);
+    expect(a.externalId).toBeUndefined();
+
+    // A MF passa a dar o id do zerozero: usa-o e guarda a chave antiga como alias.
+    const real = mfGameToEvent({ ...g1, id: '9876543' }, tomas, comp, 'z');
+    expect(real.id).toBe('mf:tomas:9876543');
+    expect(real.externalId).toBe('9876543');
+    expect(real.aliasIds).toEqual([a.id]);
+    expect(isHiddenEvent(real, [a.id])).toBe(true);
+    expect(isHiddenEvent(b, [a.id])).toBe(false);
+    // O "ALTERADO" acompanha a mudança de id.
+    const merged = mergeSourceEvents([a], [{ ...real, start: '2026-09-12T15:00:00.000Z' }]);
+    expect(merged[0].changed?.fields).toContain('data/hora');
+  });
 
   it('converte hora de Lisboa e usa o recinto do clube da casa como aproximado', () => {
     const e = mfGameToEvent({ id: '1', date: '2026-07-15', time: '11:00', homeTeam: 'Sporting', awayTeam: 'Benfica', isTeamGame: true, venue: '' }, tomas, comp, 'x');
