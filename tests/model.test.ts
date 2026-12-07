@@ -14,6 +14,7 @@ import { CATEGORY_ORDER, F1_SESSION_ORDER } from '../src/model/categories';
 import type { SportEvent } from '../src/model/types';
 import { isHiddenEvent } from '../src/utils/events';
 import { autoSport, detectSport, displaySport } from '../src/utils/sports';
+import { __crests, crestKeys, crestSrc, teamInitials } from '../src/data/crests';
 
 const LIS = 'Europe/Lisbon';
 
@@ -431,5 +432,62 @@ describe('desporto dos eventos manuais', () => {
     expect(displaySport({ ...base, sportChosen: true })).toBe('football');
     expect(displaySport({ ...base, title: 'Treino' })).toBe('football');
     expect(displaySport({ ...base, source: 'benfica' })).toBe('football');
+  });
+});
+
+describe('emblemas dos adversários', () => {
+  it('iniciais: siglas completas, senão 2 letras', () => {
+    expect(teamInitials('OFI')).toBe('OFI');
+    expect(teamInitials('PSV Eindhoven')).toBe('PSV');
+    expect(teamInitials('CD Mafra')).toBe('MA');
+    expect(teamInitials('Dinamo Zagreb')).toBe('DZ');
+    expect(teamInitials('Vitória Guimarães')).toBe('VG');
+    expect(teamInitials('Académico de Viseu')).toBe('AV');
+    expect(teamInitials('Sporting CP Sub-19')).toBe('SP');
+    expect(teamInitials('')).toBe('?');
+  });
+
+  it('correspondência por nome normalizado, aliases e sem CD/FC/Sub-19', () => {
+    __crests.reset();
+    __crests.put('CD Mafra', 'https://x/mafra.png');
+    expect(__crests.lookup('Mafra')?.s).toBe('https://x/mafra.png');
+    expect(__crests.lookup('C.D. Mafra Sub-19')?.s).toBe('https://x/mafra.png');
+    __crests.put('Vitória Guimarães', 'https://x/vsc.png');
+    expect(__crests.lookup('Vitoria Guimaraes')?.s).toBe('https://x/vsc.png');
+    __crests.put('Bayern München', 'https://x/fcb.png');
+    expect(__crests.lookup('Bayern Munique')?.s).toBe('https://x/fcb.png');
+    expect(crestKeys('Bayern Munique')).toContain('bayern munchen');
+    expect(__crests.lookup('Porto')).toBeUndefined();
+  });
+
+  it('emblemas do zerozero passam pelo proxy; os outros ficam directos', () => {
+    const zz = 'https://www.zerozero.pt/img_icon/50x50/logos/equipas/3696_imgbank_1.png';
+    expect(crestSrc(zz)).toBe(`/api/crest?img=${encodeURIComponent(zz)}`);
+    expect(crestSrc('https://r2.thesportsdb.com/images/media/team/badge/x.png/small')).toBe('https://r2.thesportsdb.com/images/media/team/badge/x.png/small');
+    expect(crestSrc(null)).toBeUndefined();
+  });
+
+  it('um "não encontrado" não apaga um emblema já conhecido', () => {
+    __crests.reset();
+    __crests.put('Mafra', 'https://x/mafra.png');
+    __crests.put('CD Mafra', null);
+    expect(__crests.lookup('CD Mafra')?.s).toBe('https://x/mafra.png');
+  });
+
+  it('api/crest escolhe a equipa de futebol certa (TheSportsDB)', () => {
+    const require = createRequire(import.meta.url);
+    const { pick } = require('../api/crest.js');
+    const teams = [
+      { strTeam: 'OFI Crete Women', strSport: 'Soccer', strGender: 'Female', strBadge: 'w' },
+      { strTeam: 'OFI Crete', strTeamShort: 'OFI', strTeamAlternate: 'OFI', strSport: 'Soccer', strGender: 'Male', strBadge: 'm' },
+      { strTeam: 'OFI Crete BC', strSport: 'Basketball', strBadge: 'b' },
+    ];
+    expect(pick(teams, ['OFI']).strBadge).toBe('m');
+    expect(pick([{ strTeam: 'Vitória de Guimarães', strTeamAlternate: 'Vitória Sport Clube, Vitória Guimarães', strSport: 'Soccer', strBadge: 'v' }], ['Vitoria Guimaraes']).strBadge).toBe('v');
+    expect(pick([{ strTeam: 'Dinamo Zagreb', strSport: 'Soccer', strBadge: 'd' }], ['Dinamo Zagreb Sub-19']).strBadge).toBe('d');
+    expect(pick([{ strTeam: 'Real Madrid', strSport: 'Soccer', strBadge: 'r' }], ['Madrid'])).toBeNull();
+    // Nomes que o TheSportsDB guarda de outra forma; uma equipa homónima de outro país não serve.
+    expect(pick([{ strTeam: 'Be1', strSport: 'Soccer', strBadge: 'x' }, { strTeam: 'Nacional de Madeira', strSport: 'Soccer', strBadge: 'n' }], ['CD Nacional']).strBadge).toBe('n');
+    expect(pick([{ strTeam: 'NEC Nijmegen', strSport: 'Soccer', strBadge: 'nec' }], ['N.E.C.']).strBadge).toBe('nec');
   });
 });

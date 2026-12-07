@@ -12,7 +12,7 @@ import { compareEvents, eventDay, eventTime, isUpcoming } from '../utils/events'
 import { formatDayMedium, formatRangeSoft, MONTHS_LONG, WEEKDAYS_LONG, weekdayOf } from '../utils/time';
 import { resultLetter, resultsOf, SOURCE_SHORT, upcomingOf } from '../utils/sources';
 import { BG, DRAW, HAIRLINE, INK, LOSS, MUTED, RADIUS, SPACE, SURFACE, WIN } from '../theme';
-import { Avatar } from '../components/Brand';
+import { Avatar, TeamCrest } from '../components/Brand';
 import { GLASS, IdentityBackdrop } from '../components/Identity';
 import { eventHeadline, VejoRow, VouCard, vouSubline } from '../components/EventCard';
 import { useEventSheet } from '../components/EventSheet';
@@ -140,6 +140,7 @@ function ResultRow({ ev, tz, first, onPress }: { ev: SportEvent; tz: string; fir
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [ss.result, !first && ss.rule, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`${eventHeadline(ev)} ${ev.result}`}>
       <Text style={ss.resDate}>{shortDate(eventDay(ev, tz))}</Text>
+      {ev.opponent ? <TeamCrest name={ev.opponent} size={22} outline /> : null}
       <Text style={ss.resTitle} numberOfLines={1}>
         {eventHeadline(ev)}
       </Text>

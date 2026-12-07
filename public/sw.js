@@ -4,11 +4,14 @@
  *   localStorage e mostra sempre a data da última actualização, por isso nunca
  *   apresenta calendários antigos como se fossem actuais.
  * - Mosaicos do mapa: cache limitado, para o mapa ter fundo offline.
+ * - Emblemas dos clubes (zerozero via /api/crest?img=, TheSportsDB): cache-first, para aparecerem offline.
  */
-const VERSION = 'ms-v9';
+const VERSION = 'ms-v10';
 const SHELL = `${VERSION}-shell`;
 const TILES = `${VERSION}-tiles`;
 const MAX_TILES = 400;
+const CRESTS = 'ms-crests'; // emblemas: cache própria, sobrevive às versões
+const CREST_HOSTS = ['www.zerozero.pt', 'r2.thesportsdb.com', 'www.thesportsdb.com'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/manifest.webmanifest?v=2', '/icons/icon-192.png?v=2'])).catch(() => {}));
@@ -17,7 +20,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION) && k !== CRESTS).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 
@@ -40,6 +43,23 @@ self.addEventListener('fetch', (e) => {
         if (hit) return hit;
         const res = await fetch(req);
         if (res.ok) { c.put(req, res.clone()); trimTiles(); }
+        return res;
+      }),
+    );
+    return;
+  }
+
+  // Emblemas: cache-first (respostas opacas de <img> também servem).
+  const crestImg =
+    (CREST_HOSTS.includes(url.hostname) && /\.(png|jpe?g|svg|webp)(\/(small|tiny|medium))?$/i.test(url.pathname)) ||
+    (url.origin === self.location.origin && url.pathname === '/api/crest' && url.searchParams.has('img'));
+  if (crestImg) {
+    e.respondWith(
+      caches.open(CRESTS).then(async (c) => {
+        const hit = await c.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok || res.type === 'opaque') c.put(req, res.clone());
         return res;
       }),
     );

@@ -9,7 +9,7 @@ import { formatDayMedium, timeInTz } from '../utils/time';
 import { INK, MUTED, SPACE } from '../theme';
 import { useGo } from '../navigation';
 import { Button, Segmented, Sheet } from './ui';
-import { Avatar } from './Brand';
+import { Avatar, OpponentBadge } from './Brand';
 import { eventLine, legText, placeLabel, statusText } from './EventCard';
 
 export const ATTENDANCE_OPTIONS: { value: Attendance; label: string }[] = [
@@ -60,7 +60,10 @@ function EventSheet({ ev, onClose }: { ev: SportEvent | null; onClose: () => voi
     <Sheet visible onClose={onClose}>
       <View style={{ gap: SPACE.lg, paddingTop: SPACE.sm, paddingBottom: SPACE.sm }}>
         <View style={es.head}>
-          <Avatar category={cur.category} sport={cur.sport} size={44} />
+          <View>
+            <Avatar category={cur.category} sport={cur.sport} size={44} />
+            <OpponentBadge ev={cur} size={24} />
+          </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={es.title} numberOfLines={2}>
               {eventLine(cur)}

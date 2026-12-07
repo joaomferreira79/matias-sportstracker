@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Category, Sport } from '../model/types';
 import { CATEGORIES } from '../model/categories';
 import { nationFlag } from '../data/nations';
+import { teamInitials, useCrest } from '../data/crests';
 import { sportInfo } from '../utils/sports';
 
 // Identidade visual por fonte: foto (Tomás, Vasco), emblema (Benfica, Seleção
@@ -124,8 +125,11 @@ export function Avatar({ category, size = 40, ring, style, sport }: { category: 
 
 /** Emblema de clube num círculo branco (confrontos); selecções com a bandeira redonda. Sem emblema conhecido → iniciais. */
 export function TeamCrest({ name, size = 44, outline }: { name: string; size?: number; outline?: boolean }) {
-  const src = crestFor(name);
-  const flag = src ? undefined : nationFlag(name);
+  const known = crestFor(name);
+  const flag = known ? undefined : nationFlag(name);
+  const remote = useCrest(known || flag ? undefined : name);
+  const src = known ?? remote;
+  const [broken, setBroken] = useState<string | null>(null);
   if (flag) {
     return (
       <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#FFFFFF', overflow: 'hidden', borderWidth: outline ? 1 : 0, borderColor: 'var(--ms-hairline)' }}>
@@ -133,21 +137,27 @@ export function TeamCrest({ name, size = 44, outline }: { name: string; size?: n
       </View>
     );
   }
-  const initials = name
-    .replace(/\b(fc|cf|sc|cd|ud|ad|gd|sad|sub-?\d+|b)\b/gi, '')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0] ?? '')
-    .join('')
-    .toUpperCase();
+  const showImg = !!src && broken !== src;
+  const initials = teamInitials(name);
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: outline ? 1 : 0, borderColor: 'var(--ms-hairline)' }}>
-      {src ? (
-        <Image source={{ uri: src }} style={{ width: size * 0.74, height: size * 0.74 }} resizeMode="contain" accessibilityLabel={name} />
+      {showImg ? (
+        <Image source={{ uri: src }} style={{ width: size * 0.74, height: size * 0.74 }} resizeMode="contain" accessibilityLabel={name} onError={() => setBroken(src!)} />
       ) : (
-        <Text style={{ color: '#3A3F47', fontSize: size * 0.34, fontWeight: '800' }}>{initials || '?'}</Text>
+        <Text style={{ color: '#3A3F47', fontSize: size * (initials.length > 2 ? 0.27 : 0.34), fontWeight: '600' }} accessibilityLabel={name}>
+          {initials}
+        </Text>
       )}
+    </View>
+  );
+}
+
+/** Emblema do adversário pequeno sobre o canto do avatar da fonte (linhas da Agenda, folha, páginas de fonte). */
+export function OpponentBadge({ ev, size }: { ev: { kind?: string; opponent?: string; category: Category }; size: number }) {
+  if (ev.kind !== 'match' || !ev.opponent || ev.category === 'other') return null;
+  return (
+    <View style={{ position: 'absolute', right: -Math.round(size * 0.3), bottom: -Math.round(size * 0.18), borderRadius: size, ...({ boxShadow: '0 1px 3px rgba(0,0,0,0.25)' } as any) }}>
+      <TeamCrest name={ev.opponent} size={size} outline />
     </View>
   );
 }

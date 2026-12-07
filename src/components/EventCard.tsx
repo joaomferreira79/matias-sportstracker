@@ -7,7 +7,7 @@ import { gpNamePt } from '../utils/f1';
 import type { Leg } from '../utils/plan';
 import { ALERT, CARD_SHADOW, INK, MUTED, RADIUS, SPACE, SURFACE } from '../theme';
 import { Pill } from './ui';
-import { Avatar } from './Brand';
+import { Avatar, OpponentBadge, TeamCrest } from './Brand';
 
 // Dois formatos de evento, e só dois:
 // - "Vou": cartão de 2 linhas com a foto/emblema e a faixa de cor da pessoa;
@@ -112,7 +112,10 @@ export function VouCard({
     >
       <Stripe ev={ev} />
       <View style={st.vouBody}>
-        <Avatar category={ev.category} sport={ev.sport} size={avatar} ring={cat.color} />
+        <View>
+          <Avatar category={ev.category} sport={ev.sport} size={avatar} ring={cat.color} />
+          <OpponentBadge ev={ev} size={Math.round(avatar * 0.55)} />
+        </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[st.l1, dimmed && st.strike]} numberOfLines={1}>
             {showTime ? <Text style={st.time}>{time ?? 'A definir'}</Text> : null}
@@ -136,7 +139,14 @@ export function VejoRow({ ev, tz, onPress, title }: { ev: SportEvent; tz: string
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${CATEGORIES[ev.category].label}: ${line}, na TV`} style={({ pressed }) => [st.vejo, pressed && { opacity: 0.6 }]}>
       <Text style={st.vejoTime}>{time ?? '—'}</Text>
-      <Avatar category={ev.category} sport={ev.sport} size={20} />
+      <View style={st.vejoMarks}>
+        <Avatar category={ev.category} sport={ev.sport} size={20} />
+        {ev.kind === 'match' && ev.opponent && ev.category !== 'other' ? (
+          <View style={{ marginLeft: -5 }}>
+            <TeamCrest name={ev.opponent} size={20} outline />
+          </View>
+        ) : null}
+      </View>
       <Text style={[st.vejoTitle, dimmed && st.strike]} numberOfLines={1}>
         {line}
         {status ? <Text style={{ color: dimmed ? ALERT : MUTED }}>{`  ${status}`}</Text> : null}
@@ -168,6 +178,7 @@ export const st = StyleSheet.create({
   strike: { textDecorationLine: 'line-through', color: MUTED },
   vejo: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36, paddingHorizontal: 4 },
   vejoTime: { width: 44, fontSize: 15, color: MUTED, fontVariant: ['tabular-nums'] },
+  vejoMarks: { flexDirection: 'row', alignItems: 'center', width: 35 },
   vejoTitle: { flex: 1, fontSize: 15, color: INK },
   tv: { fontSize: 13, color: MUTED },
   alert: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingVertical: 4 },

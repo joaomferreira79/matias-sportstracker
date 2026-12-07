@@ -39,3 +39,12 @@ for (const n of DISPLAY) if (!byNorm.has(normName(n))) byNorm.set(normName(n), n
 export function displayTeam(name: string): string {
   return byNorm.get(normName(name)) ?? name;
 }
+
+/** Nomes por que um clube pode ser procurado: o de apresentação e os aliases que dão nele ("Bayern Munique" → "bayern munchen"). */
+export function teamNameVariants(name: string): string[] {
+  const shown = displayTeam(name);
+  const out = [shown];
+  if (normName(name) !== normName(shown)) out.push(name);
+  for (const [k, v] of Object.entries(ALIASES)) if (v === shown && !out.some((o) => normName(o) === k)) out.push(k);
+  return out;
+}

@@ -12,6 +12,7 @@ import { formatDayMedium, formatRangeSoft, timeInTz, weekendRange } from '../uti
 import { ACCENT, BG, HAIRLINE, INK, MUTED, RADIUS, SPACE, SURFACE } from '../theme';
 import { RouteMap, routeData, type MapSpot } from '../components/RouteMap';
 import { AlertLine, eventLine, legText, placeLabel } from '../components/EventCard';
+import { TeamCrest } from '../components/Brand';
 import { useEventSheet } from '../components/EventSheet';
 import { Icon } from '../components/Icon';
 import { useRootNav, type RootStackParamList } from '../navigation';
@@ -88,6 +89,9 @@ export default function MapScreen() {
                           ) : null}
                           <Pressable onPress={() => openSheet(stop.ev)} style={ms.row} accessibilityRole="button">
                             <Text style={ms.time}>{eventTime(stop.ev, tz) ?? '—'}</Text>
+                            {stop.ev.kind === 'match' && stop.ev.opponent && stop.ev.category !== 'other' ? (
+                              <TeamCrest name={stop.ev.opponent} size={24} outline />
+                            ) : null}
                             <View style={{ flex: 1 }}>
                               <Text style={ms.line1} numberOfLines={1}>
                                 {eventLine(stop.ev)}
