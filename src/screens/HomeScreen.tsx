@@ -6,13 +6,13 @@ import { useEvents } from '../store/EventsContext';
 import { usePlanning } from '../store/PlanningContext';
 import { useConflicts } from '../store/useSelection';
 import { eventDay, eventTime, isUpcoming, venueLocalTime } from '../utils/events';
-import { groupByDay, selectEvents } from '../utils/select';
+import { selectEvents } from '../utils/select';
 import { countdown } from '../utils/countdown';
 import { addDays, eachDay, formatDayLong, formatDayShort, MONTHS_SHORT, startOfWeek, weekendRange, WEEKDAYS_LONG, WEEKDAYS_SHORT, weekdayOf } from '../utils/time';
 import { ACCENT, ALERT, BG, CARD_SHADOW, HAIRLINE, INK, LABEL, LABEL_TEXT, MUTED, RADIUS, SPACE, SURFACE, tint } from '../theme';
 import { Screen } from '../components/Screen';
 import { Card, EmptyState, SectionHeader } from '../components/ui';
-import { DayList, eventHeadline, gpNameOf, matchSides, StatusPill } from '../components/EventCard';
+import { eventHeadline, gpNameOf, matchSides, StatusPill } from '../components/EventCard';
 import { SyncBanner, useNow } from '../components/SyncStatus';
 import { Icon } from '../components/Icon';
 import { Avatar, BRAND_IMG, TeamCrest } from '../components/Brand';
@@ -56,7 +56,16 @@ export default function HomeScreen() {
     const d = eventDay(c.a, tz);
     return d >= today && d <= addDays(today, 13) && isUpcoming(c.b, now, tz, today);
   });
-  const later = upcoming.filter((e) => eventDay(e, tz) > wk.end).slice(0, 8);
+  // Resumo da agenda: o mesmo período e filtros que a lista do Calendário abre (próximos 30 dias).
+  const agendaEnd = addDays(today, 29);
+  const agendaCount = useMemo(
+    () => selectEvents(events, planning.filters, { start: today, end: agendaEnd }, tz).length,
+    [events, planning.filters, today, agendaEnd, tz]
+  );
+  const agendaConflicts = conflicts.list.filter((c) => {
+    const d = eventDay(c.a, tz);
+    return d >= today && d <= agendaEnd;
+  }).length;
   const hasAny = events.length > 0;
   const loading = !hasAny && Object.values(sources).some((s) => !s.lastAttempt);
 
@@ -64,6 +73,17 @@ export default function HomeScreen() {
     planning.setPreset('weekend');
     go.tab('Map');
   };
+  const openAgenda = () => {
+    planning.setPreset('next30');
+    planning.setView('list');
+    go.tab('Calendar');
+  };
+  const agendaSummary = [
+    agendaCount === 0 ? 'Sem eventos nos próximos 30 dias' : `${agendaCount} ${agendaCount === 1 ? 'evento' : 'eventos'} nos próximos 30 dias`,
+    agendaConflicts ? `${agendaConflicts} ${agendaConflicts === 1 ? 'conflito' : 'conflitos'}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const openConflicts = () => {
     planning.setPreset('month');
     planning.setView('list');
@@ -142,13 +162,28 @@ export default function HomeScreen() {
         }}
       />
 
-      <SectionHeader title="A seguir" action="Ver tudo" onAction={() => { planning.setPreset('month'); planning.setView('list'); go.tab('Calendar'); }} />
-      {later.length ? (
-        <DayList groups={groupByDay(later, tz)} tz={tz} today={today} onOpen={go.event} conflictIds={conflicts.ids} />
-      ) : hasAny ? (
-        <Card>
-          <EmptyState label="Nada mais marcado" detail="Os próximos eventos aparecem aqui assim que forem publicados pelas fontes." />
-        </Card>
+      {hasAny ? (
+        <>
+          <SectionHeader title="Próximas semanas" />
+          <Pressable
+            onPress={openAgenda}
+            style={({ pressed }) => [hs.agenda, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
+            accessibilityLabel={`Ver agenda completa: ${agendaSummary}`}
+          >
+            <View style={hs.agendaIcon}>
+              <Icon name="calendar" size={22} color={WHITE} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={hs.agendaTitle}>Ver agenda completa</Text>
+              <Text style={hs.agendaSub} numberOfLines={1}>
+                {agendaSummary}
+              </Text>
+            </View>
+            {agendaConflicts ? <View style={hs.rowConflict} /> : null}
+            <Icon name="chevron-right" size={16} color={MUTED} />
+          </Pressable>
+        </>
       ) : null}
     </Screen>
   );
@@ -466,5 +501,9 @@ const hs = StyleSheet.create({
   weekNum: { fontSize: 18, fontWeight: '800', color: INK },
   dots: { flexDirection: 'row', gap: 3, height: 6 },
   dot: { width: 6, height: 6, borderRadius: 3 },
+  agenda: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, padding: SPACE.md, backgroundColor: SURFACE, borderRadius: RADIUS.lg, ...CARD_SHADOW },
+  agendaIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#1556D6', alignItems: 'center', justifyContent: 'center' },
+  agendaTitle: { color: INK, fontSize: 16, fontWeight: '800' },
+  agendaSub: { color: MUTED, fontSize: 13, marginTop: 2 },
   weekConflict: { width: 14, height: 3, borderRadius: 2, backgroundColor: ALERT, marginTop: 1 },
 });
