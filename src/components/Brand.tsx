@@ -1,7 +1,9 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import type { Category } from '../model/types';
+import type { Category, Sport } from '../model/types';
 import { CATEGORIES } from '../model/categories';
+import { nationFlag } from '../data/nations';
+import { Icon, type IconName } from './Icon';
 
 // Identidade visual por fonte: foto (Tomás, Vasco), emblema (Benfica, Seleção
 // com a bandeira) ou distintivo de texto (F1, outros). As imagens vêm do Matias
@@ -57,8 +59,11 @@ export function crestFor(team?: string): string | undefined {
   return undefined;
 }
 
-/** Avatar circular: foto, emblema em fundo branco ou distintivo de texto. */
-export function Avatar({ category, size = 40, ring, style }: { category: Category; size?: number; ring?: string; style?: StyleProp<ViewStyle> }) {
+/** Ícone da modalidade para os eventos "Outros"; sem modalidade própria, um troféu. */
+const SPORT_ICON: Partial<Record<Sport, IconName>> = { football: 'ball', tennis: 'tennis', basketball: 'basketball', cycling: 'bike', motogp: 'flag' };
+
+/** Avatar circular: foto, emblema em fundo branco, distintivo de texto ou (Outros) ícone da modalidade. */
+export function Avatar({ category, size = 40, ring, style, sport }: { category: Category; size?: number; ring?: string; style?: StyleProp<ViewStyle>; sport?: Sport }) {
   const mark = brandMark(category);
   const cat = CATEGORIES[category];
   const base: ViewStyle = {
@@ -85,6 +90,13 @@ export function Avatar({ category, size = 40, ring, style }: { category: Categor
       </View>
     );
   }
+  if (category === 'other') {
+    return (
+      <View style={[base, { backgroundColor: cat.solid }, style]}>
+        <Icon name={(sport && SPORT_ICON[sport]) || 'trophy'} size={Math.round(size * 0.54)} color="#FFFFFF" strokeWidth={size >= 60 ? 1.5 : 1.9} />
+      </View>
+    );
+  }
   return (
     <View style={[base, { backgroundColor: mark.bg ?? cat.solid }, style]}>
       <Text style={{ color: mark.ink ?? '#FFFFFF', fontSize: size * 0.36, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.5 }}>
@@ -94,9 +106,17 @@ export function Avatar({ category, size = 40, ring, style }: { category: Categor
   );
 }
 
-/** Emblema de clube num círculo branco (confrontos). Sem emblema conhecido → iniciais. */
+/** Emblema de clube num círculo branco (confrontos); selecções com a bandeira redonda. Sem emblema conhecido → iniciais. */
 export function TeamCrest({ name, size = 44, outline }: { name: string; size?: number; outline?: boolean }) {
   const src = crestFor(name);
+  const flag = src ? undefined : nationFlag(name);
+  if (flag) {
+    return (
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#FFFFFF', overflow: 'hidden', borderWidth: outline ? 1 : 0, borderColor: 'var(--ms-hairline)' }}>
+        <Image source={{ uri: flag }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel={name} />
+      </View>
+    );
+  }
   const initials = name
     .replace(/\b(fc|cf|sc|cd|ud|ad|gd|sad|sub-?\d+|b)\b/gi, '')
     .trim()

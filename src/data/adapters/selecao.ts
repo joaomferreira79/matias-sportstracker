@@ -2,6 +2,7 @@ import type { SportEvent } from '../../model/types';
 import { dateKeyInTz, zonedToUtc } from '../../utils/time';
 import { icsDateTimeToIso, parseIcs, parseSummary, type IcsEvent } from './benfica';
 import { canonicalVenueName, resolveLocation } from '../venues';
+import { countryPt } from '../nations';
 
 // Seleção Nacional (equipa A masculina) via feed iCalendar público do fixtur.es
 // (`pt.ics`), através da função `api/selecao.js` (sem CORS na origem; anota a
@@ -14,28 +15,7 @@ const TEAM = 'Portugal';
 
 export const SELECAO_FEED_PATH = '/api/selecao';
 
-/** Nomes do feed (inglês) → português. Desconhecidos ficam como vêm. */
-const COUNTRY_PT: Record<string, string> = {
-  Albania: 'Albânia', Andorra: 'Andorra', Argentina: 'Argentina', Armenia: 'Arménia', Austria: 'Áustria',
-  Azerbaijan: 'Azerbaijão', Belgium: 'Bélgica', 'Bosnia and Herzegovina': 'Bósnia', Brazil: 'Brasil',
-  Bulgaria: 'Bulgária', Chile: 'Chile', Colombia: 'Colômbia', Croatia: 'Croácia', Cyprus: 'Chipre',
-  'Czech Republic': 'Chéquia', Czechia: 'Chéquia', Denmark: 'Dinamarca', 'DR Congo': 'RD Congo',
-  England: 'Inglaterra', Estonia: 'Estónia', 'Faroe Islands': 'Ilhas Faroé', Finland: 'Finlândia',
-  France: 'França', Georgia: 'Geórgia', Germany: 'Alemanha', Greece: 'Grécia', Hungary: 'Hungria',
-  Iceland: 'Islândia', Ireland: 'Irlanda', Israel: 'Israel', Italy: 'Itália', Japan: 'Japão',
-  Kazakhstan: 'Cazaquistão', Kosovo: 'Kosovo', Latvia: 'Letónia', Liechtenstein: 'Liechtenstein',
-  Lithuania: 'Lituânia', Luxembourg: 'Luxemburgo', Malta: 'Malta', Mexico: 'México', Moldova: 'Moldávia',
-  Montenegro: 'Montenegro', Morocco: 'Marrocos', Netherlands: 'Países Baixos', Nigeria: 'Nigéria',
-  'North Macedonia': 'Macedónia do Norte', 'Northern Ireland': 'Irlanda do Norte', Norway: 'Noruega',
-  Poland: 'Polónia', Qatar: 'Catar', Romania: 'Roménia', Russia: 'Rússia', 'San Marino': 'São Marino',
-  'Saudi Arabia': 'Arábia Saudita', Scotland: 'Escócia', Serbia: 'Sérvia', Slovakia: 'Eslováquia',
-  Slovenia: 'Eslovénia', 'South Korea': 'Coreia do Sul', Spain: 'Espanha', Sweden: 'Suécia',
-  Switzerland: 'Suíça', Turkey: 'Turquia', Türkiye: 'Turquia', Ukraine: 'Ucrânia',
-  'United States': 'Estados Unidos', USA: 'Estados Unidos', Uruguay: 'Uruguai', Uzbekistan: 'Usbequistão',
-  Wales: 'País de Gales', Ghana: 'Gana', Cameroon: 'Camarões', Egypt: 'Egito', Senegal: 'Senegal',
-  Australia: 'Austrália', Canada: 'Canadá', Ecuador: 'Equador', Peru: 'Peru', Paraguay: 'Paraguai',
-};
-export const countryPt = (n: string) => COUNTRY_PT[n] ?? n;
+export { countryPt };
 
 const COMP_CODE: Record<string, string> = {
   'Liga das Nações': 'NATIONS',

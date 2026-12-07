@@ -112,7 +112,7 @@ export function VouCard({
     >
       <Stripe ev={ev} />
       <View style={st.vouBody}>
-        <Avatar category={ev.category} size={avatar} ring={cat.color} />
+        <Avatar category={ev.category} sport={ev.sport} size={avatar} ring={cat.color} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[st.l1, dimmed && st.strike]} numberOfLines={1}>
             {showTime ? <Text style={st.time}>{time ?? 'A definir'}</Text> : null}
@@ -136,7 +136,7 @@ export function VejoRow({ ev, tz, onPress, title }: { ev: SportEvent; tz: string
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${CATEGORIES[ev.category].label}: ${line}, na TV`} style={({ pressed }) => [st.vejo, pressed && { opacity: 0.6 }]}>
       <Text style={st.vejoTime}>{time ?? '—'}</Text>
-      <Avatar category={ev.category} size={20} />
+      <Avatar category={ev.category} sport={ev.sport} size={20} />
       <Text style={[st.vejoTitle, dimmed && st.strike]} numberOfLines={1}>
         {line}
         {status ? <Text style={{ color: dimmed ? ALERT : MUTED }}>{`  ${status}`}</Text> : null}

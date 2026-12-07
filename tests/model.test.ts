@@ -5,6 +5,8 @@ import { icsToEvents, parseIcs, parseSummary } from '../src/data/adapters/benfic
 import { dropExcludedCompetitions, isExcludedCompetition, mfGameToEvent, MF_FALLBACK_PLAYERS } from '../src/data/adapters/matiasFoot';
 import { countryPt, selecaoToEvents } from '../src/data/adapters/selecao';
 import { createRequire } from 'node:module';
+import { displayTeam } from '../src/data/teamNames';
+import { nationFlag } from '../src/data/nations';
 import { findConflicts } from '../src/utils/conflicts';
 import { findDuplicates, mergeSourceEvents } from '../src/utils/sync';
 import { groupByDay, selectEvents } from '../src/utils/select';
@@ -368,5 +370,34 @@ describe('Seleção (iCalendar)', () => {
     expect(wc.competition).toBe('Mundial 2026');
     expect(wc.lat).toBeCloseTo(29.68, 1);
     expect(wc.venue).toBe('NRG Stadium');
+  });
+});
+describe('nomes de apresentação dos feeds iCalendar', () => {
+  it('repõe acentos e nomes em português nos jogos do Benfica, sem mexer no local', () => {
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'BEGIN:VEVENT', 'UID:a1', 'SUMMARY:Vitoria Guimaraes - Benfica', 'DTSTART:20270307T200000Z', 'END:VEVENT',
+      'BEGIN:VEVENT', 'UID:a2', 'SUMMARY:Benfica - Standard Luik [EL]', 'DTSTART:20270311T200000Z', 'END:VEVENT',
+      'BEGIN:VEVENT', 'UID:a3', 'SUMMARY:Benfica - Rio Ave', 'DTSTART:20270315T200000Z', 'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+    const evs = icsToEvents(parseIcs(ics), '2027-03-01T00:00:00Z', new Date('2027-03-01T00:00:00Z'));
+    const [vit, std, rio] = evs;
+    expect(vit.title).toBe('Vitória Guimarães – Benfica');
+    expect(vit.opponent).toBe('Vitória Guimarães');
+    expect(vit.homeAway).toBe('away');
+    expect(vit.participants?.[0].name).toBe('Vitória Guimarães');
+    expect(std.opponent).toBe('Standard Liège');
+    expect(rio.opponent).toBe('Rio Ave');
+    expect(displayTeam('Maritimo')).toBe('Marítimo');
+    expect(displayTeam('Clube Desconhecido')).toBe('Clube Desconhecido');
+  });
+
+  it('dá a bandeira das selecções pelo nome em português ou inglês', () => {
+    expect(nationFlag('Países Baixos')).toBe('/brand/flags/nl.svg');
+    expect(nationFlag('Netherlands')).toBe('/brand/flags/nl.svg');
+    expect(nationFlag('Inglaterra')).toBe('/brand/flags/gb-eng.svg');
+    expect(nationFlag('Benfica')).toBeUndefined();
+    expect(countryPt('Türkiye')).toBe('Turquia');
   });
 });

@@ -35,7 +35,11 @@ export type IconName =
   | 'external'
   | 'cloud-off'
   | 'locate'
-  | 'tv';
+  | 'tv'
+  | 'trophy'
+  | 'tennis'
+  | 'basketball'
+  | 'bike';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
@@ -151,6 +155,31 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <>
       <rect x="2.5" y="6" width="19" height="13" rx="2.5" />
       <path d="m8 2.5 4 3.5 4-3.5M8 22h8" />
+    </>
+  ),
+  trophy: (
+    <>
+      <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
+      <path d="M7 6H4.5v1.5A3.5 3.5 0 0 0 7.6 11M17 6h2.5v1.5a3.5 3.5 0 0 1-3.1 3.5M12 14v3.5M8.5 21h7M9.5 17.5h5l.5 3.5h-6z" />
+    </>
+  ),
+  tennis: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M5.6 5.6a9 9 0 0 1 0 12.8M18.4 5.6a9 9 0 0 0 0 12.8" />
+    </>
+  ),
+  basketball: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3v18M5.6 5.6a9 9 0 0 1 2.6 6.4 9 9 0 0 1-2.6 6.4M18.4 5.6a9 9 0 0 0-2.6 6.4 9 9 0 0 0 2.6 6.4" />
+    </>
+  ),
+  bike: (
+    <>
+      <circle cx="6" cy="16" r="3.5" />
+      <circle cx="18" cy="16" r="3.5" />
+      <path d="M6 16 9.5 9h6L18 16M9.5 9 12 16h-6M8.5 6h2.5M15.5 9l-1-3h2" />
     </>
   ),
 };

@@ -1,6 +1,7 @@
 import type { SportEvent } from '../../model/types';
 import { zonedToUtc } from '../../utils/time';
 import { normName, resolveLocation } from '../venues';
+import { displayTeam } from '../teamNames';
 
 // Benfica sénior via feed iCalendar público do fixtur.es (Liga, Taça de
 // Portugal, Taça da Liga, Supertaça e UEFA). O feed não tem CORS, por isso
@@ -159,6 +160,9 @@ export function icsToEvents(items: IcsEvent[], syncedAt: string, now: Date = new
     const comp = BENFICA_COMPETITIONS[p.tag] ?? { name: p.tag, code: p.tag.toUpperCase() };
     const home = normName(p.home) === normName(TEAM) || normName(p.home).startsWith('benfica');
     const loc = resolveLocation({ venueName: it.location, homeTeam: p.home, level: 'senior' });
+    // Nome de apresentação (acentos, nomes em português); o local usa o nome do feed.
+    const homeName = displayTeam(p.home);
+    const awayName = displayTeam(p.away);
     const cancelled = p.cancelled || it.status === 'CANCELLED';
     const status = cancelled
       ? 'cancelled'
@@ -178,7 +182,7 @@ export function icsToEvents(items: IcsEvent[], syncedAt: string, now: Date = new
       kind: 'match',
       competition: comp.name,
       competitionCode: comp.code,
-      title: `${p.home} – ${p.away}`,
+      title: `${homeName} – ${awayName}`,
       start: startIso,
       end: endIso,
       timezone: TZ,
@@ -186,12 +190,12 @@ export function icsToEvents(items: IcsEvent[], syncedAt: string, now: Date = new
       localDate: localDate || undefined,
       ...loc,
       participants: [
-        { name: p.home, role: 'home' },
-        { name: p.away, role: 'away' },
+        { name: homeName, role: 'home' },
+        { name: awayName, role: 'away' },
       ],
       homeAway: home ? 'home' : 'away',
       team: 'Benfica',
-      opponent: home ? p.away : p.home,
+      opponent: home ? awayName : homeName,
       status,
       result: p.score,
       sourceName: 'fixtur.es (iCalendar)',

@@ -126,11 +126,20 @@ export function Button({
   label: string;
   onPress: () => void;
   icon?: IconName;
-  kind?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  kind?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'quiet' | 'quiet-danger';
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const fg = kind === 'primary' ? ACCENT_INK : kind === 'danger' ? 'var(--ms-loss)' : kind === 'ghost' ? ACCENT : INK;
+  const fg =
+    kind === 'primary'
+      ? ACCENT_INK
+      : kind === 'danger' || kind === 'quiet-danger'
+        ? 'var(--ms-loss)'
+        : kind === 'ghost'
+          ? ACCENT
+          : kind === 'quiet'
+            ? MUTED
+            : INK;
   return (
     <Pressable
       onPress={onPress}
@@ -141,7 +150,7 @@ export function Button({
         kind === 'primary' && { backgroundColor: ACCENT },
         kind === 'secondary' && { backgroundColor: SURFACE_2, borderColor: HAIRLINE, borderWidth: 1 },
         kind === 'danger' && { backgroundColor: tint('var(--ms-loss)', 10) },
-        kind === 'ghost' && { backgroundColor: 'transparent' },
+        (kind === 'ghost' || kind === 'quiet' || kind === 'quiet-danger') && { backgroundColor: 'transparent' },
         pressed && s.pressed,
         disabled && { opacity: 0.4 },
         style,

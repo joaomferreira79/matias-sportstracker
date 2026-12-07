@@ -83,7 +83,11 @@ function pinElement(spot: MapSpot, small: boolean): HTMLElement {
   el.style.setProperty('--pin', spot.conflict ? 'var(--ms-loss)' : spot.category === 'f1' || spot.category === 'selecao' ? cat.hex : cat.solid);
   const c = document.createElement('div');
   c.className = mark.kind === 'crest' ? 'ms-pin-c crest' : 'ms-pin-c';
-  if (mark.kind === 'text') {
+  if (spot.category === 'other') {
+    c.style.background = cat.solid;
+    c.innerHTML =
+      '<svg width="60%" height="60%" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5v1.5A3.5 3.5 0 0 0 7.6 11M17 6h2.5v1.5a3.5 3.5 0 0 1-3.1 3.5M12 14v3.5M9.5 17.5h5l.5 3.5h-6z"/></svg>';
+  } else if (mark.kind === 'text') {
     c.style.background = mark.bg ?? cat.solid;
     c.style.color = mark.ink ?? '#FFFFFF';
     c.textContent = mark.text ?? '';

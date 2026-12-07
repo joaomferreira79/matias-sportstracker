@@ -290,7 +290,7 @@ function Slide({
     <View style={[hs.slide, { width }]}>
       <Pressable onPress={onOpen} style={{ alignItems: 'center', alignSelf: 'stretch' }} accessibilityRole="button" accessibilityLabel={`${who}: ${title}. Abrir o detalhe`}>
         <View style={hs.eyebrow}>
-          <Avatar category={ev.category} size={26} ring="rgba(255,255,255,0.85)" />
+          <Avatar category={ev.category} sport={ev.sport} size={26} ring="rgba(255,255,255,0.85)" />
           <Text style={hs.eyebrowText} numberOfLines={1}>
             {eyebrow}
           </Text>
@@ -318,7 +318,7 @@ function Slide({
             </>
           ) : (
             <View style={hs.crestShadow}>
-              <Avatar category={ev.category} size={92} />
+              <Avatar category={ev.category} sport={ev.sport} size={92} />
             </View>
           )}
         </View>

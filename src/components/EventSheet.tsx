@@ -60,7 +60,7 @@ function EventSheet({ ev, onClose }: { ev: SportEvent | null; onClose: () => voi
     <Sheet visible onClose={onClose}>
       <View style={{ gap: SPACE.lg, paddingTop: SPACE.sm, paddingBottom: SPACE.sm }}>
         <View style={es.head}>
-          <Avatar category={cur.category} size={44} />
+          <Avatar category={cur.category} sport={cur.sport} size={44} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={es.title} numberOfLines={2}>
               {eventLine(cur)}

@@ -122,7 +122,7 @@ export default function EventDetailScreen() {
           </View>
 
           <View style={ds.eyebrow}>
-            <Avatar category={ev.category} size={26} ring="rgba(255,255,255,0.85)" />
+            <Avatar category={ev.category} sport={ev.sport} size={26} ring="rgba(255,255,255,0.85)" />
             <Text style={ds.eyebrowText} numberOfLines={1}>
               {eyebrow}
             </Text>
@@ -150,7 +150,7 @@ export default function EventDetailScreen() {
               </>
             ) : (
               <View style={ds.crestShadow}>
-                <Avatar category={ev.category} size={92} />
+                <Avatar category={ev.category} sport={ev.sport} size={92} />
               </View>
             )}
           </View>
@@ -323,12 +323,12 @@ export default function EventDetailScreen() {
                   />
                 </View>
               ) : (
-                <Button label="Apagar evento" kind="ghost" icon="trash" onPress={() => setConfirmDelete(true)} />
+                <Button label="Apagar evento" kind="quiet-danger" icon="trash" onPress={() => setConfirmDelete(true)} />
               )
             ) : (
               <Button
                 label={hidden ? 'Voltar a mostrar' : 'Esconder este evento'}
-                kind="ghost"
+                kind="quiet"
                 icon={hidden ? 'eye' : 'eye-off'}
                 onPress={() => hideEvent(ev.id, !hidden)}
               />
