@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SportEvent } from '../src/model/types';
-import { gpNamePt, groupTv } from '../src/utils/f1';
+import { f1CityPt, gpNamePt, groupTv } from '../src/utils/f1';
 
 function ev(p: Partial<SportEvent> & { id: string; start: string }): SportEvent {
   return {
@@ -53,5 +53,13 @@ describe('gpNamePt', () => {
   it('traduz o GP-pai e a sessão', () => {
     expect(gpNamePt(ev({ ...AUS, id: 'f1:2027-1', kind: 'gp', parentId: undefined, title: 'Australian GP', start: '2027-03-05T00:00:00Z' }))).toBe('GP da Austrália');
     expect(gpNamePt(s('QUALI', '2027-03-06T05:00:00Z'))).toBe('GP da Austrália');
+  });
+});
+
+describe('f1CityPt', () => {
+  it('traduz o país e mantém a cidade; país desconhecido fica como está', () => {
+    expect(f1CityPt(ev({ id: 'a', start: '2027-03-05T01:30:00Z', city: 'Melbourne, Australia' }))).toBe('Melbourne, Austrália');
+    expect(f1CityPt(ev({ id: 'b', start: '2027-03-05T01:30:00Z', city: 'Spielberg, Austria' }))).toBe('Spielberg, Áustria');
+    expect(f1CityPt(ev({ id: 'c', start: '2027-03-05T01:30:00Z', city: 'Lusail, Atlantis' }))).toBe('Lusail, Atlantis');
   });
 });

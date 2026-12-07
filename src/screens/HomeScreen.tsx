@@ -341,7 +341,7 @@ function Slide({
                   const done = e.end ? Date.parse(e.end) < now.getTime() : Date.parse(e.start) < now.getTime();
                   return (
                     <View key={e.id} style={[hs.sess, isNext && hs.sessNext, done && { opacity: 0.5 }]}>
-                      <Text style={[hs.sessText, isNext && { fontWeight: '600' }]}>{STRIP_LABEL[e.sessionType!] ?? F1_SESSIONS[e.sessionType!]?.short ?? '—'}</Text>
+                      <Text style={[hs.sessText, isNext && { fontWeight: '600' }]}>{F1_SESSIONS[e.sessionType!]?.short ?? '—'}</Text>
                       <Text style={hs.sessText}>{eventTime(e, tz)}</Text>
                     </View>
                   );
@@ -384,8 +384,6 @@ function Slide({
 }
 
 const WHITE_80 = 'rgba(255,255,255,0.82)';
-// Faixa do fim-de-semana da F1: "QUA" confundia-se com quarta-feira.
-const STRIP_LABEL: Record<string, string> = { SQ: 'Q. sprint', SPRINT: 'Sprint', QUALI: 'Qualif.', RACE: 'Corrida' };
 
 const hs = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },

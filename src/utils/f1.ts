@@ -46,6 +46,23 @@ function countryOf(ev: SportEvent) {
   return c ? COUNTRIES[c] : undefined;
 }
 
+const COUNTRY_PT: Record<string, string> = {
+  au: 'Austrália', cn: 'China', jp: 'Japão', us: 'Estados Unidos', ca: 'Canadá', mc: 'Mónaco', es: 'Espanha', at: 'Áustria',
+  gb: 'Reino Unido', be: 'Bélgica', hu: 'Hungria', nl: 'Países Baixos', it: 'Itália', az: 'Azerbaijão', my: 'Malásia',
+  sg: 'Singapura', mx: 'México', br: 'Brasil', qa: 'Catar', ae: 'Emirados Árabes Unidos', bh: 'Bahrein', sa: 'Arábia Saudita',
+};
+
+/** "Melbourne, Austrália" a partir de "Melbourne, Australia"; país desconhecido → a cidade original. */
+export function f1CityPt(ev: SportEvent): string | undefined {
+  if (!ev.city) return undefined;
+  const c = countryOf(ev);
+  const name = c && COUNTRY_PT[c.code];
+  if (!name) return ev.city;
+  const parts = ev.city.split(',');
+  parts[parts.length - 1] = ` ${name}`;
+  return parts.length > 1 ? parts.join(',').trim() : name;
+}
+
 /** Bandeira redonda do país do GP, se conhecida. */
 export function f1FlagOf(ev: SportEvent): string | undefined {
   const c = countryOf(ev);

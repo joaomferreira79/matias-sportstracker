@@ -16,6 +16,7 @@ import { Avatar } from '../components/Brand';
 import { GLASS, IdentityBackdrop } from '../components/Identity';
 import { eventHeadline, VejoRow, VouCard, vouSubline } from '../components/EventCard';
 import { useEventSheet } from '../components/EventSheet';
+import { f1CityPt } from '../utils/f1';
 import { useNow } from '../components/SyncStatus';
 import { Icon } from '../components/Icon';
 import { useGo, type RootStackParamList } from '../navigation';
@@ -191,7 +192,7 @@ function F1Weekend({
                   {eventHeadline(last)}
                 </Text>
                 <Text style={ss.muted} numberOfLines={1}>
-                  {[formatRangeSoft(eventDay(last, tz), last.end ? eventDay({ ...last, start: last.end }, tz) : eventDay(last, tz)), last.city].filter(Boolean).join(' · ')}
+                  {[formatRangeSoft(eventDay(last, tz), last.end ? eventDay({ ...last, start: last.end }, tz) : eventDay(last, tz)), f1CityPt(last)].filter(Boolean).join(' · ')}
                 </Text>
               </View>
               <Icon name="chevron-right" size={18} color={MUTED} />
@@ -215,7 +216,7 @@ function F1Weekend({
               {eventHeadline(next)}
             </Text>
             <Text style={ss.muted} numberOfLines={1}>
-              {[formatRangeSoft(sessions.length ? eventDay(sessions[0], tz) : eventDay(next, tz), endDay), next.city, next.sprintWeekend ? 'Sprint' : null].filter(Boolean).join(' · ')}
+              {[formatRangeSoft(sessions.length ? eventDay(sessions[0], tz) : eventDay(next, tz), endDay), f1CityPt(next), next.sprintWeekend ? 'Sprint' : null].filter(Boolean).join(' · ')}
             </Text>
           </View>
           <Icon name="chevron-right" size={18} color={MUTED} />

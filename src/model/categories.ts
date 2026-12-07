@@ -39,13 +39,13 @@ export function categoryStripe(category: Category, vertical = false): string | u
 export const CATEGORY_ORDER: Category[] = ['tomas', 'vasco', 'benfica', 'selecao', 'f1', 'other'];
 
 export const F1_SESSIONS: Record<F1SessionType, { label: string; short: string; minutes: number }> = {
-  FP1: { label: 'Treino Livre 1', short: 'TL1', minutes: 60 },
-  FP2: { label: 'Treino Livre 2', short: 'TL2', minutes: 60 },
-  FP3: { label: 'Treino Livre 3', short: 'TL3', minutes: 60 },
-  SQ: { label: 'Qualificação Sprint', short: 'QS', minutes: 45 },
-  SPRINT: { label: 'Corrida Sprint', short: 'SPR', minutes: 60 },
-  QUALI: { label: 'Qualificação', short: 'QUA', minutes: 60 },
-  RACE: { label: 'Grande Prémio', short: 'GP', minutes: 120 },
+  FP1: { label: 'Treino livre 1', short: 'TL1', minutes: 60 },
+  FP2: { label: 'Treino livre 2', short: 'TL2', minutes: 60 },
+  FP3: { label: 'Treino livre 3', short: 'TL3', minutes: 60 },
+  SQ: { label: 'Qualificação sprint', short: 'Q. sprint', minutes: 45 },
+  SPRINT: { label: 'Sprint', short: 'Sprint', minutes: 60 },
+  QUALI: { label: 'Qualificação', short: 'Qualif.', minutes: 60 },
+  RACE: { label: 'Corrida', short: 'Corrida', minutes: 120 },
 };
 
 export const F1_SESSION_ORDER: F1SessionType[] = ['FP1', 'FP2', 'FP3', 'SQ', 'SPRINT', 'QUALI', 'RACE'];
