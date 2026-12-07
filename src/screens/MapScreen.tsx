@@ -96,7 +96,7 @@ function pinElement(pin: Pin, selected: boolean, conflict: boolean): HTMLButtonE
   const mark = brandMark(pin.category);
   const el = document.createElement('button');
   el.className = selected ? 'ms-pin sel' : 'ms-pin';
-  el.style.setProperty('--pin', pin.category === 'f1' ? cat.hex : cat.solid);
+  el.style.setProperty('--pin', pin.category === 'f1' || pin.category === 'selecao' ? cat.hex : cat.solid);
   const c = document.createElement('div');
   c.className = mark.kind === 'crest' ? 'ms-pin-c crest' : 'ms-pin-c';
   if (mark.kind === 'text') {

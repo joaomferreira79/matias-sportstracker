@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SportEvent } from '../model/types';
-import { CATEGORIES, F1_SESSIONS, SOURCE_LABEL } from '../model/categories';
+import { CATEGORIES, F1_SESSIONS, SOURCE_LABEL, categoryStripe } from '../model/categories';
 import { useEvents } from '../store/EventsContext';
 import { usePlanning } from '../store/PlanningContext';
 import { useConflicts } from '../store/useSelection';
@@ -79,7 +79,7 @@ export default function EventDetailScreen() {
     <View style={ds.root}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + SPACE.xxl }}>
         <View style={[ds.hero, { backgroundColor: cat.solid, paddingTop: insets.top }]}>
-          {ev.category === 'f1' ? <View style={[ds.heroStripe, { backgroundColor: cat.hex }]} /> : null}
+          {categoryStripe(ev.category) ? <View style={[ds.heroStripe, { backgroundImage: categoryStripe(ev.category), backgroundColor: cat.hex } as object]} /> : null}
           <View style={ds.bar}>
             <IconButton name="chevron-left" label="Voltar" onPress={close} color="#FFFFFF" />
             <View style={{ flex: 1 }} />

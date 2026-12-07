@@ -20,10 +20,21 @@ export const CATEGORIES: Record<Category, CategoryMeta> = {
   tomas: { id: 'tomas', label: 'Tomás', short: 'TOM', color: 'var(--ms-cat-tomas)', hex: '#CC0000', solid: '#CC0000' },
   vasco: { id: 'vasco', label: 'Vasco', short: 'VAS', color: 'var(--ms-cat-vasco)', hex: '#00A859', solid: '#00A859' },
   benfica: { id: 'benfica', label: 'Benfica', short: 'SLB', color: 'var(--ms-cat-benfica)', hex: '#8E0F1C', solid: '#7A0C18' },
-  selecao: { id: 'selecao', label: 'Seleção', short: 'POR', color: 'var(--ms-cat-selecao)', hex: '#2F3FB0', solid: '#1F2A7A' },
+  selecao: { id: 'selecao', label: 'Seleção', short: 'POR', color: 'var(--ms-cat-selecao)', hex: '#1C5296', solid: '#0F2F57' },
   f1: { id: 'f1', label: 'Fórmula 1', short: 'F1', color: 'var(--ms-cat-f1)', hex: '#FF4F1F', solid: '#17171F' },
   other: { id: 'other', label: 'Outros', short: 'OUT', color: 'var(--ms-cat-other)', hex: '#5B6B8C', solid: '#3E4A66' },
 };
+
+/**
+ * Faixa de identidade dos cartões/cabeçalhos (fundo CSS), para as fontes que a
+ * têm: F1 (laranja) e Seleção (verde e vermelho da bandeira, 40/60).
+ * `vertical` para faixas laterais.
+ */
+export function categoryStripe(category: Category, vertical = false): string | undefined {
+  if (category === 'f1') return CATEGORIES.f1.hex;
+  if (category === 'selecao') return `linear-gradient(${vertical ? '180deg' : '90deg'}, #046A38 0 40%, #DA291C 40% 100%)`;
+  return undefined;
+}
 
 export const CATEGORY_ORDER: Category[] = ['tomas', 'vasco', 'benfica', 'selecao', 'f1', 'other'];
 

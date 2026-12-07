@@ -3,16 +3,18 @@ import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'r
 import type { Category } from '../model/types';
 import { CATEGORIES } from '../model/categories';
 
-// Identidade visual por fonte: foto (Tomás, Vasco), emblema (Benfica) ou
-// distintivo de texto (F1, outros). As imagens vêm do Matias Foot (cópias em
-// public/brand), servidas como URLs simples para funcionarem também nos
-// marcadores DOM do mapa.
+// Identidade visual por fonte: foto (Tomás, Vasco), emblema (Benfica, Seleção
+// com a bandeira) ou distintivo de texto (F1, outros). As imagens vêm do Matias
+// Foot ou são desenho próprio (cópias em public/brand), servidas como URLs
+// simples para funcionarem também nos marcadores DOM do mapa.
 
 export const BRAND_IMG = {
   tomas: '/brand/tomas.jpg',
   vasco: '/brand/vasco.jpg',
   benfica: '/brand/benfica.png',
   sporting: '/brand/sporting.png',
+  /** Seleção: bandeira de Portugal em círculo (símbolo nacional, desenho próprio; sem o emblema da FPF). */
+  selecao: '/brand/selecao.svg',
   /** Marca própria (pin do ícone, paleta Frio), sem fundo. */
   mark: '/brand/mark.svg',
 } as const;
@@ -37,8 +39,7 @@ export function brandMark(category: Category): BrandMark {
     case 'f1':
       return { kind: 'text', text: 'F1', bg: '#17171F', ink: '#FF4F1F' };
     case 'selecao':
-      // Distintivo próprio (sem o emblema da FPF): "PT" dourado sobre índigo.
-      return { kind: 'text', text: 'PT', bg: '#1F2A7A', ink: '#F2C14E' };
+      return { kind: 'crest', src: BRAND_IMG.selecao };
     default:
       return { kind: 'text', text: '•' };
   }
@@ -52,6 +53,7 @@ export function crestFor(team?: string): string | undefined {
   const n = norm(team);
   if (/\bbenfica\b/.test(n)) return BRAND_IMG.benfica;
   if (/\bsporting\b/.test(n) && !/braga|espinho|covilha/.test(n)) return BRAND_IMG.sporting;
+  if (/^portugal$/.test(n.trim())) return BRAND_IMG.selecao;
   return undefined;
 }
 

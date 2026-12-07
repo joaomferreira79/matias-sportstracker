@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Category, SportEvent } from '../model/types';
-import { CATEGORIES, CATEGORY_ORDER, F1_SESSIONS, F1_SESSION_ORDER } from '../model/categories';
+import { CATEGORIES, CATEGORY_ORDER, F1_SESSIONS, F1_SESSION_ORDER, categoryStripe } from '../model/categories';
 import { useEvents } from '../store/EventsContext';
 import { usePlanning } from '../store/PlanningContext';
 import { useConflicts } from '../store/useSelection';
@@ -200,7 +200,7 @@ function NextHero({ ev, tz, now, today, onPress, conflict }: { ev: SportEvent; t
   const gp = gpNameOf(ev);
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [hs.next, { backgroundColor: cat.solid }, pressed && { opacity: 0.92 }]} accessibilityRole="button" accessibilityLabel={`Próximo: ${eventHeadline(ev)}`}>
-      {ev.category === 'f1' ? <View style={[hs.nextStripe, { backgroundColor: cat.hex }]} /> : null}
+      {categoryStripe(ev.category, true) ? <View style={[hs.nextStripe, { backgroundImage: categoryStripe(ev.category, true), backgroundColor: cat.hex } as object]} /> : null}
       <View style={hs.nextTop}>
         <Avatar category={ev.category} size={46} ring={WHITE} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -380,7 +380,7 @@ function SourceTile({ category, ev, tz, now, today, onPress }: { category: Categ
       accessibilityRole="button"
       accessibilityLabel={`${cat.label}: ${line}`}
     >
-      {category === 'f1' ? <View style={[hs.tileStripe, { backgroundColor: cat.hex }]} /> : null}
+      {categoryStripe(category) ? <View style={[hs.tileStripe, { backgroundImage: categoryStripe(category), backgroundColor: cat.hex } as object]} /> : null}
       <View style={hs.tileTop}>
         <Avatar category={category} size={34} ring={WHITE} />
         <Text style={hs.tileLabel} numberOfLines={1}>
