@@ -9,8 +9,10 @@ import { usePlan, usePlanSettings, useTravel, useVouConflicts } from '../store/u
 import { attendanceOf, departureTime } from '../utils/plan';
 import { compareEvents, eventDay, eventTime, isUpcoming, listable } from '../utils/events';
 import { countdown } from '../utils/countdown';
-import { addDays, formatDayMedium, timeInTz, weekendRange } from '../utils/time';
+import { addDays, formatDayMedium, timeInTz, weekendRange, WEEKDAYS_LONG, weekdayOf } from '../utils/time';
 import { HOME_SOURCES, SOURCE_SHORT, hasEventThisWeek, heroSlides, shortNext, upcomingOf } from '../utils/sources';
+import { f1FlagOf, f1GpNamePt, gpSessions } from '../utils/f1';
+import { F1_SESSIONS } from '../model/categories';
 import { ALERT, BG, HAIRLINE, INK, MUTED, RADIUS, SPACE, SURFACE } from '../theme';
 import { Avatar, BRAND_IMG, TeamCrest } from '../components/Brand';
 import { GLASS, IdentityStack, type IdentityKey } from '../components/Identity';
@@ -120,7 +122,7 @@ export default function HomeScreen() {
               style={{ flex: 1 }}
             >
               {slides.map((ev) => (
-                <Slide key={ev.id} ev={ev} width={w} tz={tz} today={today} now={now} departure={departure(ev)} onOpen={() => go.event(ev.id)} onLeave={() => go.map({ start: eventDay(ev, tz), end: eventDay(ev, tz), focus: ev.id })} onHome={go.settings} />
+                <Slide key={ev.id} ev={ev} sessions={ev.category === 'f1' ? gpSessions(events, ev) : []} width={w} tz={tz} today={today} now={now} departure={departure(ev)} onOpen={() => go.event(ev.id)} onLeave={() => go.map({ start: eventDay(ev, tz), end: eventDay(ev, tz), focus: ev.id })} onHome={go.settings} />
               ))}
             </Animated.ScrollView>
           ) : (
@@ -204,7 +206,7 @@ export default function HomeScreen() {
           {tv.length ? (
             tv.map((e) => (
               <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={hs.tvDay}>{formatDayMedium(eventDay(e, tz), today).split(',')[0].slice(0, 3)}</Text>
+                <Text style={hs.tvDay}>{WEEKDAYS_LONG[weekdayOf(eventDay(e, tz))].slice(0, 3)}</Text>
                 <View style={{ flex: 1 }}>
                   <VejoRow ev={e} tz={tz} onPress={() => openSheet(e)} />
                 </View>
@@ -229,6 +231,7 @@ type Departure = { kind: 'leave'; text: string } | { kind: 'home' } | { kind: 'p
 
 function Slide({
   ev,
+  sessions,
   width,
   tz,
   today,
@@ -239,6 +242,7 @@ function Slide({
   onHome,
 }: {
   ev: SportEvent;
+  sessions: SportEvent[];
   width: number;
   tz: string;
   today: string;
@@ -252,12 +256,27 @@ function Slide({
   const gp = gpNameOf(ev);
   const isF1 = ev.category === 'f1';
   const who = SOURCE_SHORT[ev.category];
-  const eyebrow = isF1 ? `${who} · próxima sessão` : ev.kind === 'match' ? `${who} · próximo jogo` : who;
-  const title = isF1 && gp ? gp : eventHeadline(ev);
+  // F1 com o fim-de-semana: bandeira, nome do GP em português e as sessões por dia.
+  const weekend = isF1 && gp && sessions.length > 1;
+  const eyebrow = weekend && ev.round ? `${who} · ronda ${ev.round}` : isF1 ? `${who} · próxima sessão` : ev.kind === 'match' ? `${who} · próximo jogo` : who;
+  const title = weekend ? f1GpNamePt(gp!, ev) : isF1 && gp ? gp : eventHeadline(ev);
   const time = eventTime(ev, tz);
-  const meta = [isF1 && gp ? eventHeadline(ev) : null, formatDayMedium(eventDay(ev, tz)), ev.timeTbc ? 'Hora a definir' : time, placeLabel(ev)].filter(Boolean).join(' · ');
+  const circuit = ev.venue?.replace(/\s+(Grand Prix\s+)?Circuit$/i, '');
+  const meta = weekend
+    ? [circuit, ev.city?.split(',')[0]].filter(Boolean).join(' · ')
+    : [isF1 && gp ? eventHeadline(ev) : null, formatDayMedium(eventDay(ev, tz)), ev.timeTbc ? 'Hora a definir' : time, placeLabel(ev)].filter(Boolean).join(' · ');
   const cd = countdown(ev, now, tz, today);
-  const chip = cd?.text ?? statusText(ev);
+  const chip = weekend && cd ? `${F1_SESSIONS[ev.sessionType!]?.short ?? ''} ${cd.text.charAt(0).toLowerCase()}${cd.text.slice(1)}`.trim() : cd?.text ?? statusText(ev);
+  const flag = weekend ? f1FlagOf(ev) : undefined;
+  const byDay = weekend
+    ? sessions.reduce<{ day: string; items: SportEvent[] }[]>((acc, e) => {
+        const d = eventDay(e, tz);
+        const last = acc[acc.length - 1];
+        if (last && last.day === d) last.items.push(e);
+        else acc.push({ day: d, items: [e] });
+        return acc;
+      }, [])
+    : [];
 
   return (
     <View style={[hs.slide, { width }]}>
@@ -269,8 +288,17 @@ function Slide({
           </Text>
         </View>
 
-        <View style={hs.crests}>
-          {sides ? (
+        <View style={[hs.crests, weekend && hs.crestsF1]}>
+          {flag ? (
+            <View>
+              <View style={[hs.crestShadow, hs.flag]}>
+                <Image source={{ uri: flag }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel={title} />
+              </View>
+              <View style={hs.flagBadge}>
+                <Avatar category="f1" size={32} ring="#FFFFFF" />
+              </View>
+            </View>
+          ) : sides ? (
             <>
               <View style={hs.crestShadow}>
                 <TeamCrest name={sides[0]} size={92} />
@@ -290,12 +318,33 @@ function Slide({
         <Text style={hs.title} numberOfLines={2}>
           {title}
         </Text>
-        <Text style={hs.meta} numberOfLines={2}>
+        <Text style={hs.meta} numberOfLines={weekend ? 1 : 2}>
           {meta}
         </Text>
+        {weekend ? (
+          <View style={hs.strip}>
+            {byDay.map(({ day, items }) => (
+              <View key={day} style={[hs.stripDay, GLASS]}>
+                <Text style={hs.stripLabel}>
+                  {WEEKDAYS_LONG[weekdayOf(day)].slice(0, 3)} {Number(day.slice(8))}
+                </Text>
+                {items.map((e) => {
+                  const isNext = e.id === ev.id;
+                  const done = e.end ? Date.parse(e.end) < now.getTime() : Date.parse(e.start) < now.getTime();
+                  return (
+                    <View key={e.id} style={[hs.sess, isNext && hs.sessNext, done && { opacity: 0.5 }]}>
+                      <Text style={[hs.sessText, isNext && { fontWeight: '600' }]}>{STRIP_LABEL[e.sessionType!] ?? F1_SESSIONS[e.sessionType!]?.short ?? '—'}</Text>
+                      <Text style={hs.sessText}>{eventTime(e, tz)}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            ))}
+          </View>
+        ) : null}
       </Pressable>
 
-      <View style={hs.chips}>
+      <View style={[hs.chips, weekend && { marginTop: SPACE.md }]}>
         {chip ? (
           <View style={[hs.chip, GLASS]}>
             <Text style={hs.chipText}>{chip}</Text>
@@ -327,6 +376,8 @@ function Slide({
 }
 
 const WHITE_80 = 'rgba(255,255,255,0.82)';
+// Faixa do fim-de-semana da F1: "QUA" confundia-se com quarta-feira.
+const STRIP_LABEL: Record<string, string> = { SQ: 'Q. sprint', SPRINT: 'Sprint', QUALI: 'Qualif.', RACE: 'Corrida' };
 
 const hs = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },
@@ -341,6 +392,15 @@ const hs = StyleSheet.create({
   crests: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xl, marginTop: SPACE.xl, marginBottom: SPACE.lg, minHeight: 96 },
   crestShadow: { borderRadius: 999, boxShadow: '0 14px 30px rgba(0,0,0,0.35)' } as any,
   vs: { fontSize: 15, color: WHITE_80 },
+  crestsF1: { marginTop: SPACE.md, marginBottom: SPACE.sm, minHeight: 72 },
+  flag: { width: 72, height: 72, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.9)' },
+  flagBadge: { position: 'absolute', right: -10, bottom: -4, borderRadius: 999, boxShadow: '0 6px 14px rgba(0,0,0,0.4)' } as any,
+  strip: { flexDirection: 'row', gap: SPACE.sm, marginTop: SPACE.md, alignSelf: 'stretch' },
+  stripDay: { flex: 1, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 6, gap: 2 },
+  stripLabel: { fontSize: 13, color: WHITE_80, textAlign: 'center', marginBottom: 2 },
+  sess: { flexDirection: 'row', justifyContent: 'space-between', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
+  sessNext: { backgroundColor: '#FF4F1F', boxShadow: '0 4px 12px rgba(255,79,31,0.45)' } as any,
+  sessText: { fontSize: 13, color: '#FFFFFF', fontVariant: ['tabular-nums'] },
   title: { fontSize: 28, fontWeight: '600', color: '#FFFFFF', textAlign: 'center', letterSpacing: -0.3, lineHeight: 33 },
   meta: { fontSize: 15, color: WHITE_80, textAlign: 'center', marginTop: SPACE.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACE.sm, marginTop: SPACE.lg },
