@@ -13,6 +13,7 @@ import { EmptyState } from '../components/ui';
 import { AlertLine, VejoRow, VouCard, vouSubline } from '../components/EventCard';
 import { useEventSheet } from '../components/EventSheet';
 import { SyncBanner, useNow } from '../components/SyncStatus';
+import { useGo } from '../navigation';
 
 // Agenda: uma lista por dia. "Vou" em cartão (local · viagem a partir de
 // casa), "Vejo" em linha compacta com "TV". Fontes sem eventos não aparecem
@@ -23,6 +24,7 @@ const MAX_DAYS = 60;
 export default function AgendaScreen() {
   const { events, prefs, sources } = useEvents();
   const { today } = usePlanning();
+  const go = useGo();
   const s = usePlanSettings();
   const travel = useTravel();
   const conflicts = useVouConflicts();
@@ -43,7 +45,7 @@ export default function AgendaScreen() {
   const loading = !events.length && Object.values(sources).some((x) => !x.lastAttempt);
 
   return (
-    <Screen title="Agenda">
+    <Screen title="Agenda" onBack={go.back} backLabel="Início">
       <SyncBanner />
       {!groups.length ? (
         <EmptyState label={loading ? 'A carregar…' : 'Sem eventos marcados'} detail={loading ? undefined : 'As fontes activas sincronizam sozinhas. Eventos manuais em Definições.'} icon="calendar" />

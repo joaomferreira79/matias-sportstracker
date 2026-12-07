@@ -37,7 +37,7 @@ export default function EventDetailScreen() {
   const [mapOpen, setMapOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const close = () => (nav.canGoBack() ? nav.goBack() : nav.navigate('Tabs', { screen: 'Home' }));
+  const close = () => (nav.canGoBack() ? nav.goBack() : nav.navigate('Home'));
 
   if (!ev) {
     return (

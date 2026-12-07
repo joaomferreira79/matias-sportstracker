@@ -76,7 +76,7 @@ export default function EventFormScreen() {
     return venues.filter((v) => normName(v.name).includes(q)).slice(0, 4);
   }, [venue, venues]);
 
-  const close = () => (nav.canGoBack() ? nav.goBack() : nav.navigate('Tabs', { screen: 'Home' }));
+  const close = () => (nav.canGoBack() ? nav.goBack() : nav.navigate('Home'));
 
   const build = (): SportEvent | string => {
     if (!title.trim()) return 'Indique um título.';

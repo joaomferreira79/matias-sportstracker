@@ -1,15 +1,13 @@
-import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
+import type { Category } from './model/types';
 
-export type TabParamList = {
+export type RootStackParamList = {
   Home: undefined;
   Agenda: undefined;
   Settings: undefined;
-};
-
-export type RootStackParamList = {
-  Tabs: NavigatorScreenParams<TabParamList> | undefined;
+  /** Página de uma fonte (Tomás, Benfica, F1, …). */
+  Source: { id: Category };
   Event: { id: string };
   EventForm: { id?: string; day?: string } | undefined;
   /** Mapa em ecrã inteiro: os "Vou" do período (por omissão, o fim-de-semana). */
@@ -27,7 +25,12 @@ export function useGo() {
   const nav = useRootNav();
   return {
     event: (id: string) => nav.navigate('Event', { id }),
-    tab: (screen: keyof TabParamList) => nav.navigate('Tabs', { screen }),
+    home: () => nav.navigate('Home'),
+    agenda: () => nav.navigate('Agenda'),
+    settings: () => nav.navigate('Settings'),
+    source: (id: Category) => nav.navigate('Source', { id }),
+    /** Volta atrás; se se entrou directamente pelo URL, vai para o Início. */
+    back: () => (nav.canGoBack() ? nav.goBack() : nav.navigate('Home')),
     newEvent: (day?: string) => nav.navigate('EventForm', day ? { day } : undefined),
     editEvent: (id: string) => nav.navigate('EventForm', { id }),
     map: (params?: { start?: string; end?: string; focus?: string }) => nav.navigate('Map', params),

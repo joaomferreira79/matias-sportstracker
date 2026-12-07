@@ -42,7 +42,7 @@ export default function MapScreen() {
   };
   const clashes = conflicts.list.filter((c) => inRange(c.a));
 
-  const back = () => (nav.canGoBack() ? nav.goBack() : nav.navigate('Tabs', { screen: 'Home' }));
+  const back = () => (nav.canGoBack() ? nav.goBack() : nav.navigate('Home'));
   const onSpot = (spot: MapSpot) => openSheet(spot.events[0]);
 
   return (

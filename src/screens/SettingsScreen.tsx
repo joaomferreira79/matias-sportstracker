@@ -69,7 +69,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <Screen title="Definições">
+    <Screen title="Definições" onBack={go.back} backLabel="Início">
       <SectionHeader title="Casa" />
       <Card padded={false}>
         <ListRow

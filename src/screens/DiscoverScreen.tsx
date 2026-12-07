@@ -95,7 +95,7 @@ export default function DiscoverScreen() {
   };
 
   return (
-    <Screen title="Descobrir" onBack={() => (nav.canGoBack() ? nav.goBack() : go.tab('Settings'))}>
+    <Screen title="Descobrir" onBack={() => (nav.canGoBack() ? nav.goBack() : go.settings())}>
       <View style={ds.search}>
         <Icon name="search" size={17} color={MUTED} />
         <TextInput value={query} onChangeText={setQuery} placeholder="Procurar equipa, competição, recinto…" placeholderTextColor={LABEL} style={ds.searchInput} accessibilityLabel="Procurar" />

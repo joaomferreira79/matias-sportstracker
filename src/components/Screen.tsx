@@ -4,9 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ACCENT, BG, INK, LABEL_TEXT, MUTED, SPACE } from '../theme';
 import { Icon } from './Icon';
 
-export const TAB_BAR_HEIGHT = 58;
+/** Espaço no fim do scroll (já não há tab bar; o Início tem o botão Agenda). */
+export const BOTTOM_GAP = 24;
 
-/** Ecrã com título grande ao estilo iOS, zona segura e espaço para a tab bar. */
+/** Ecrã com título grande ao estilo iOS, zona segura e espaço no fim. */
 export function Screen({
   title,
   eyebrow,
@@ -57,7 +58,7 @@ export function Screen({
       {right ? <View style={sc.right}>{right}</View> : null}
     </View>
   );
-  const bottom = insets.bottom + TAB_BAR_HEIGHT + SPACE.xl;
+  const bottom = insets.bottom + BOTTOM_GAP + SPACE.xl;
   if (!scroll) {
     return (
       <View style={sc.root}>
