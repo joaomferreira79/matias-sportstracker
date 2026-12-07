@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dateKeyInTz, startOfWeek, timeInTz, weekendRange, zonedToUtc } from '../src/utils/time';
+import { addDays, dateKeyInTz, formatDayDetail, startOfWeek, timeInTz, weekendRange, zonedToUtc } from '../src/utils/time';
 import { raceToEvents, type JRace } from '../src/data/adapters/f1';
 import { icsToEvents, parseIcs, parseSummary } from '../src/data/adapters/benfica';
 import { dropExcludedCompetitions, isExcludedCompetition, mfGameToEvent, MF_FALLBACK_PLAYERS } from '../src/data/adapters/matiasFoot';
@@ -40,6 +40,12 @@ describe('fusos horários', () => {
     expect(weekendRange('2026-12-02')).toEqual({ start: '2026-12-05', end: '2026-12-06' });
     expect(weekendRange('2026-12-06')).toEqual({ start: '2026-12-05', end: '2026-12-06' });
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+  });
+
+  it('subtítulo da data no detalhe não repete o título', () => {
+    expect(formatDayDetail('2026-12-09', '2026-12-07')).toBeUndefined();
+    expect(formatDayDetail('2027-03-27', '2026-12-07')).toBe('2027');
+    expect(formatDayDetail('2026-06-17', '2026-06-01', '2026-06-16')).toBe('Terça, 16 de Junho no local do evento');
   });
 });
 

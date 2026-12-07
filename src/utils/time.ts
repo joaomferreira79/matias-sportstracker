@@ -182,6 +182,19 @@ export function formatDayRelative(key: string, today: string): string {
   return formatDayLong(key);
 }
 
+/**
+ * Subtítulo da linha da data no detalhe: só o que o título ("Sábado, 27 de
+ * Março") não diz — o ano, se não for o corrente, e o dia no local do evento,
+ * se for outro (jogos noutros fusos). Sem nada a acrescentar → undefined (o
+ * tempo relativo já aparece no distintivo do cabeçalho).
+ */
+export function formatDayDetail(key: string, today: string, venueKey?: string | null): string | undefined {
+  const parts: string[] = [];
+  const year = key.slice(0, 4);
+  if (year !== today.slice(0, 4)) parts.push(year);
+  if (venueKey && venueKey !== key) parts.push(`${formatDayLong(venueKey)} no local do evento`);
+  return parts.length ? parts.join(' · ') : undefined;
+}
 export function formatMonthYear(key: string): string {
   const [y, m] = key.split('-').map(Number);
   return `${MONTHS_LONG[m - 1]} ${y}`;

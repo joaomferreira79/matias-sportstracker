@@ -40,6 +40,13 @@ export function venueLocalTime(ev: SportEvent, tz: string): string | null {
   return mine === theirs ? null : theirs;
 }
 
+/** Dia no fuso do local do evento, quando difere do dia no fuso do utilizador. */
+export function venueDay(ev: SportEvent, tz: string): string | null {
+  if (ev.timeTbc || !ev.timezone || ev.timezone === tz) return null;
+  const theirs = dateKeyInTz(startDate(ev), ev.timezone);
+  return theirs === eventDay(ev, tz) ? null : theirs;
+}
+
 export function isActive(ev: SportEvent): boolean {
   return ev.status !== 'cancelled' && ev.status !== 'postponed';
 }

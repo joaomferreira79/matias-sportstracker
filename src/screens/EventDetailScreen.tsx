@@ -7,10 +7,10 @@ import { CATEGORIES, F1_SESSIONS, SOURCE_LABEL, categoryStripe } from '../model/
 import { useEvents } from '../store/EventsContext';
 import { usePlanning } from '../store/PlanningContext';
 import { useConflicts } from '../store/useSelection';
-import { compareEvents, eventDay, eventTime, hasCoords, venueLocalTime } from '../utils/events';
+import { compareEvents, eventDay, eventTime, hasCoords, venueDay, venueLocalTime } from '../utils/events';
 import { CONFLICT_LABEL, describeConflict } from '../utils/conflicts';
 import { countdown } from '../utils/countdown';
-import { formatDayLong, formatDayRelative, formatDayShort, timeInTz, tzLabel } from '../utils/time';
+import { formatDayDetail, formatDayLong, formatDayRelative, formatDayShort, timeInTz, tzLabel } from '../utils/time';
 import { ACCENT, ALERT, BG, HAIRLINE, INK, LABEL, LABEL_TEXT, MUTED, RADIUS, SPACE, SURFACE_2, TEXT, tint } from '../theme';
 import { Button, Card, EmptyState, IconButton, Pill } from '../components/ui';
 import { eventHeadline, matchSides, StatusPill } from '../components/EventCard';
@@ -161,7 +161,7 @@ export default function EventDetailScreen() {
 
         <View style={ds.body}>
           <Card padded={false}>
-            <InfoRow icon="calendar" title={ev.kind === 'gp' && sessions.length ? `${formatDayShort(eventDay(sessions[0], tz))} – ${formatDayShort(eventDay(sessions[sessions.length - 1], tz))}` : formatDayLong(day)} detail={ev.kind === 'gp' ? undefined : formatDayRelative(day, planning.today)} />
+            <InfoRow icon="calendar" title={ev.kind === 'gp' && sessions.length ? `${formatDayShort(eventDay(sessions[0], tz))} – ${formatDayShort(eventDay(sessions[sessions.length - 1], tz))}` : formatDayLong(day)} detail={ev.kind === 'gp' ? undefined : formatDayDetail(day, planning.today, venueDay(ev, tz))} />
             {ev.kind !== 'gp' ? (
               <InfoRow
                 icon="clock"
