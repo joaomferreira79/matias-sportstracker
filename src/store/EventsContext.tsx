@@ -8,6 +8,7 @@ import { mergeSourceEvents } from '../utils/sync';
 import { eventIds, isHiddenEvent } from '../utils/events';
 import { DEFAULT_TZ } from '../utils/time';
 import { KEYS, readJson, writeJson } from './storage';
+import { withAttendance, type Attendance, type Home, type PlanSettings } from '../utils/plan';
 
 // Estado central de dados: fontes sincronizadas (com cache local), eventos
 // manuais e preferências persistentes (fontes seguidas, fuso, escondidos).
@@ -39,6 +40,13 @@ export interface Prefs {
   hiddenIds: string[];
   /** Competições deixadas de seguir (códigos), persistente. */
   unfollowedCompetitions: string[];
+  /** Vou / Vejo por evento (id → escolha); resolvido também pelos ids antigos. */
+  attendance: Record<string, Attendance>;
+  defaultAttendance: PlanSettings['defaultAttendance'];
+  marginMin: PlanSettings['marginMin'];
+  durationMin: PlanSettings['durationMin'];
+  /** Morada de casa — só neste dispositivo. */
+  home: Home | null;
 }
 
 const DEFAULT_PREFS: Prefs = {
@@ -46,6 +54,11 @@ const DEFAULT_PREFS: Prefs = {
   timezone: DEFAULT_TZ,
   hiddenIds: [],
   unfollowedCompetitions: [],
+  attendance: {},
+  defaultAttendance: {},
+  marginMin: {},
+  durationMin: {},
+  home: null,
 };
 
 const EMPTY_SOURCE: SourceState = { events: [], lastSync: null, lastAttempt: null, error: null };
@@ -87,6 +100,7 @@ interface EventsCtx {
   saveManual: (ev: SportEvent) => void;
   deleteManual: (id: string) => void;
   hideEvent: (id: string, hidden: boolean) => void;
+  setAttendance: (ev: SportEvent, value: Attendance) => void;
   importData: (data: unknown) => string | null;
   exportData: () => object;
   clearCache: () => void;
@@ -231,6 +245,10 @@ export function EventsProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const setAttendance = useCallback((ev: SportEvent, value: Attendance) => {
+    setPrefsState((cur) => ({ ...cur, attendance: withAttendance(cur.attendance, ev, value) }));
+  }, []);
+
   const exportData = useCallback(
     () => ({ app: 'matias-sports', version: 1, exportedAt: new Date().toISOString(), manual, prefs }),
     [manual, prefs]
@@ -270,11 +288,12 @@ export function EventsProvider({ children }: { children: React.ReactNode }) {
       saveManual,
       deleteManual,
       hideEvent,
+      setAttendance,
       importData,
       exportData,
       clearCache,
     }),
-    [events, byId, sources, syncing, manual, prefs, online, sync, setPrefs, setSourceEnabled, saveManual, deleteManual, hideEvent, importData, exportData, clearCache]
+    [events, byId, sources, syncing, manual, prefs, online, sync, setPrefs, setSourceEnabled, saveManual, deleteManual, hideEvent, setAttendance, importData, exportData, clearCache]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
