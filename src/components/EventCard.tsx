@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SportEvent } from '../model/types';
 import { CATEGORIES, F1_SESSIONS, STATUS_LABEL, categoryStripe } from '../model/categories';
-import { eventTime } from '../utils/events';
+import { competitionShort, eventTime } from '../utils/events';
 import { gpNamePt } from '../utils/f1';
 import type { Leg } from '../utils/plan';
 import { ALERT, CARD_SHADOW, INK, MUTED, RADIUS, SPACE, SURFACE } from '../theme';
@@ -68,7 +68,7 @@ export function legText(leg: Pick<Leg, 'min' | 'estimated'>): string {
   return `${leg.estimated ? '~' : ''}${t}`;
 }
 
-/** Segunda linha do cartão Vou: local · viagem (ou "local por confirmar"). */
+/** Segunda linha do cartão Vou: local · viagem (ou "local por confirmar"); o cartão junta-lhe a competição à frente. */
 export function vouSubline(ev: SportEvent, leg: Pick<Leg, 'min' | 'estimated'> | null): string {
   const place = placeLabel(ev);
   const parts = [statusText(ev), place ?? 'Local por confirmar', place && leg && leg.min > 0 ? legText(leg) : null];
@@ -123,7 +123,7 @@ export function VouCard({
             {line1 ?? eventLine(ev)}
           </Text>
           <Text style={st.l2} numberOfLines={1}>
-            {line2}
+            {[competitionShort(ev), line2].filter(Boolean).join(' · ')}
           </Text>
         </View>
       </View>
@@ -136,6 +136,7 @@ export function VejoRow({ ev, tz, onPress, title }: { ev: SportEvent; tz: string
   const status = statusText(ev);
   const dimmed = ev.status === 'cancelled' || ev.status === 'postponed';
   const line = title ?? eventLine(ev);
+  const comp = competitionShort(ev);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${CATEGORIES[ev.category].label}: ${line}, na TV`} style={({ pressed }) => [st.vejo, pressed && { opacity: 0.6 }]}>
       <Text style={st.vejoTime}>{time ?? '—'}</Text>
@@ -147,8 +148,10 @@ export function VejoRow({ ev, tz, onPress, title }: { ev: SportEvent; tz: string
           </View>
         ) : null}
       </View>
-      <Text style={[st.vejoTitle, dimmed && st.strike]} numberOfLines={1}>
+      {/* Até 2 linhas, para a competição nunca ficar cortada nos títulos longos. */}
+      <Text style={[st.vejoTitle, dimmed && st.strike]} numberOfLines={comp ? 2 : 1}>
         {line}
+        {comp ? <Text style={{ color: MUTED }}>{` · ${comp}`}</Text> : null}
         {status ? <Text style={{ color: dimmed ? ALERT : MUTED }}>{`  ${status}`}</Text> : null}
       </Text>
       <Text style={st.tv}>TV</Text>

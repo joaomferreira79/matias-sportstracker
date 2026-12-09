@@ -18,6 +18,24 @@ export function isHiddenEvent(ev: Pick<SportEvent, 'id' | 'aliasIds'>, hiddenIds
   return eventIds(ev).some((id) => set.has(id));
 }
 
+// Nomes que ficam mais curtos nas linhas; null = não é uma competição a mostrar.
+const COMPETITION_SHORT: Record<string, string | null> = {
+  'Liga Portugal': 'Liga',
+  'Mundial 2026': 'Mundial',
+  'Jogo oficial': null,
+};
+
+/** Competição em forma curta para as linhas ("Liga", "Taça da Liga", "I Div. Sub19"); nada na F1 nem sem competição. */
+export function competitionShort(ev: Pick<SportEvent, 'source' | 'category' | 'competition' | 'competitionCode'>): string | null {
+  if (ev.category === 'f1') return null;
+  const name = ev.competition?.trim();
+  if (!name) return null;
+  if (name in COMPETITION_SHORT) return COMPETITION_SHORT[name];
+  // Matias Foot: o nome curto da competição vem no código ("I Div. Sub19 - I Fase Série 2" → "I Div. Sub19").
+  if ((ev.source === 'tomas' || ev.source === 'vasco') && ev.competitionCode) return ev.competitionCode;
+  return name.split(' - ')[0].trim();
+}
+
 /** Fim efectivo (ou início, se não houver fim). */
 export function endDate(ev: SportEvent): Date {
   return new Date(ev.end ?? ev.start);

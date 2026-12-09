@@ -13,7 +13,7 @@ import { findDuplicates, mergeSourceEvents } from '../src/utils/sync';
 import { groupByDay, selectEvents } from '../src/utils/select';
 import { CATEGORY_ORDER, F1_SESSION_ORDER } from '../src/model/categories';
 import type { SportEvent } from '../src/model/types';
-import { isHiddenEvent } from '../src/utils/events';
+import { competitionShort, isHiddenEvent } from '../src/utils/events';
 import { autoSport, detectSport, displaySport } from '../src/utils/sports';
 import { __crests, crestKeys, crestSrc, teamInitials } from '../src/data/crests';
 
@@ -166,6 +166,19 @@ describe('Fórmula 1 — época seguinte pela sportstimes', () => {
     const { events } = await fetchF1(undefined, dec);
     expect(urls.some((u) => u.includes('sportstimes'))).toBe(false);
     expect(events.find((e) => e.id === 'f1:2027-9:RACE')!.sourceName).toBe('Jolpica-F1');
+  });
+});
+
+describe('competição nas linhas', () => {
+  it('forma curta por fonte; nada na F1, sem competição ou genérica', () => {
+    expect(competitionShort({ source: 'benfica', category: 'benfica', competition: 'Liga Portugal', competitionCode: 'LIGA' })).toBe('Liga');
+    expect(competitionShort({ source: 'benfica', category: 'benfica', competition: 'Taça da Liga', competitionCode: 'TDL' })).toBe('Taça da Liga');
+    expect(competitionShort({ source: 'selecao', category: 'selecao', competition: 'Mundial 2026', competitionCode: 'WC' })).toBe('Mundial');
+    expect(competitionShort({ source: 'selecao', category: 'selecao', competition: 'Jogo oficial', competitionCode: 'OFICIAL' })).toBeNull();
+    expect(competitionShort({ source: 'tomas', category: 'tomas', competition: 'UEFA Youth League', competitionCode: 'Youth League' })).toBe('Youth League');
+    expect(competitionShort({ source: 'vasco', category: 'vasco', competition: 'II Div. Sub17 - I Fase Série C' })).toBe('II Div. Sub17');
+    expect(competitionShort({ source: 'f1', category: 'f1', competition: 'Fórmula 1 2027', competitionCode: 'F1' })).toBeNull();
+    expect(competitionShort({ source: 'manual', category: 'other' })).toBeNull();
   });
 });
 

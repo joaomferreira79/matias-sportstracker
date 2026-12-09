@@ -6,7 +6,7 @@
  * - Mosaicos do mapa: cache limitado, para o mapa ter fundo offline.
  * - Emblemas dos clubes (zerozero via /api/crest?img=, TheSportsDB): cache-first, para aparecerem offline.
  */
-const VERSION = 'ms-v11';
+const VERSION = 'ms-v12';
 const SHELL = `${VERSION}-shell`;
 const TILES = `${VERSION}-tiles`;
 const MAX_TILES = 400;
