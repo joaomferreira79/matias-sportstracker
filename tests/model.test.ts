@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addDays, dateKeyInTz, formatDayDetail, startOfWeek, timeInTz, weekendRange, zonedToUtc } from '../src/utils/time';
-import { raceToEvents, type JRace } from '../src/data/adapters/f1';
+import { fetchF1, raceToEvents, SPORTSTIMES_NAME, type JRace, type STRace } from '../src/data/adapters/f1';
+import { f1CityPt, f1FlagOf, gpNamePt } from '../src/utils/f1';
 import { icsToEvents, parseIcs, parseSummary } from '../src/data/adapters/benfica';
 import { dropExcludedCompetitions, isExcludedCompetition, mfGameToEvent, MF_FALLBACK_PLAYERS } from '../src/data/adapters/matiasFoot';
 import { countryPt, selecaoToEvents } from '../src/data/adapters/selecao';
@@ -118,6 +119,53 @@ describe('Fórmula 1', () => {
     const evs = raceToEvents(STANDARD_RACE, now.toISOString(), now);
     const sel = selectEvents(evs, { ...ALL_FILTERS, sessionTypes: ['QUALI', 'RACE'] }, null, LIS);
     expect(sel.map((e) => e.sessionType)).toEqual(['QUALI', 'RACE']);
+  });
+});
+
+describe('Fórmula 1 — época seguinte pela sportstimes', () => {
+  const dec = new Date('2026-12-07T12:00:00Z');
+  const PORTUGAL: STRace = {
+    name: 'Portuguese', location: 'Portimao', latitude: 37.227, longitude: -8.6267, round: 9, slug: 'portuguese-grand-prix', tbc: true,
+    sessions: { fp1: '2027-06-18T10:30:00Z', fp2: '2027-06-18T14:00:00Z', fp3: '2027-06-19T11:00:00Z', qualifying: '2027-06-19T14:00:00Z', gp: '2027-06-20T14:00:00Z' },
+  };
+  const json = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as Response;
+  const stub = (jolpica2027: JRace[]) => {
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      urls.push(url);
+      if (url.includes('/2026/races')) return json({ MRData: { RaceTable: { Races: [STANDARD_RACE] } } });
+      if (url.includes('/2027/races')) return json({ MRData: { RaceTable: { Races: jolpica2027 } } });
+      if (url.endsWith('/2027.json')) return json({ races: [PORTUGAL] });
+      return { ok: false, status: 404 } as Response;
+    });
+    return urls;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sem 2027 na Jolpica: mesmos ids/tipos, país e horas provisórias', async () => {
+    const urls = stub([]);
+    const { events } = await fetchF1(undefined, dec);
+    expect(urls.some((u) => u.endsWith('/2027.json'))).toBe(true);
+    const pt = events.filter((e) => e.id.startsWith('f1:2027-9'));
+    expect(pt.map((e) => e.externalId)).toEqual(['2027-9', '2027-9-FP1', '2027-9-FP2', '2027-9-FP3', '2027-9-QUALI', '2027-9-RACE']);
+    const race = pt.find((e) => e.sessionType === 'RACE')!;
+    expect(race.id).toBe('f1:2027-9:RACE');
+    expect(race.start).toBe('2027-06-20T14:00:00.000Z');
+    expect(race.status).toBe('provisional');
+    expect(race.timeTbc).toBeUndefined();
+    expect(race.sourceName).toBe(SPORTSTIMES_NAME);
+    expect(gpNamePt(race)).toBe('GP de Portugal');
+    expect(f1FlagOf(race)).toBe('/brand/flags/pt.svg');
+    expect(f1CityPt(race)).toBe('Portimão, Portugal');
+    expect(pt[0].kind).toBe('gp');
+    expect(pt[0].status).toBe('provisional');
+  });
+
+  it('a Jolpica tem prioridade quando já tem a época', async () => {
+    const urls = stub([{ ...STANDARD_RACE, season: '2027', round: '9' }]);
+    const { events } = await fetchF1(undefined, dec);
+    expect(urls.some((u) => u.includes('sportstimes'))).toBe(false);
+    expect(events.find((e) => e.id === 'f1:2027-9:RACE')!.sourceName).toBe('Jolpica-F1');
   });
 });
 

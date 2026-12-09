@@ -21,7 +21,7 @@ const SOURCE_META: Record<RemoteSource, { title: string; detail: string; icon: I
   vasco: { title: 'Vasco', detail: 'Jogos das equipas do Vasco (A e B)', icon: 'ball', provider: 'zerozero.pt via Matias Foot' },
   benfica: { title: 'SL Benfica', detail: 'Equipa principal: Liga, Taças e UEFA', icon: 'star', provider: 'fixtur.es (calendário ICS)' },
   selecao: { title: 'Seleção Nacional', detail: 'Equipa A: Liga das Nações, qualificações, fases finais e particulares', icon: 'flag', provider: 'fixtur.es (calendário ICS)' },
-  f1: { title: 'Fórmula 1', detail: 'Todos os Grandes Prémios e sessões', icon: 'car', provider: 'Jolpica-F1 (sucessor do Ergast)' },
+  f1: { title: 'Fórmula 1', detail: 'Todos os Grandes Prémios e sessões', icon: 'car', provider: 'Jolpica-F1 (sucessor do Ergast) · f1calendar.com' },
 };
 
 const COMING_SOON: { title: string; detail: string; icon: IconName }[] = [

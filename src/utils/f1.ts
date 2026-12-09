@@ -28,6 +28,8 @@ const COUNTRIES: Record<string, { code: string; gp: string }> = {
   uae: { code: 'ae', gp: 'GP de Abu Dhabi' },
   bahrain: { code: 'bh', gp: 'GP do Bahrein' },
   'saudi arabia': { code: 'sa', gp: 'GP da Arábia Saudita' },
+  portugal: { code: 'pt', gp: 'GP de Portugal' },
+  turkey: { code: 'tr', gp: 'GP da Turquia' },
 };
 
 // GPs com nome de cidade (vários no mesmo país): o nome não vem do país.
@@ -50,6 +52,7 @@ const COUNTRY_PT: Record<string, string> = {
   au: 'Austrália', cn: 'China', jp: 'Japão', us: 'Estados Unidos', ca: 'Canadá', mc: 'Mónaco', es: 'Espanha', at: 'Áustria',
   gb: 'Reino Unido', be: 'Bélgica', hu: 'Hungria', nl: 'Países Baixos', it: 'Itália', az: 'Azerbaijão', my: 'Malásia',
   sg: 'Singapura', mx: 'México', br: 'Brasil', qa: 'Catar', ae: 'Emirados Árabes Unidos', bh: 'Bahrein', sa: 'Arábia Saudita',
+    pt: 'Portugal', tr: 'Turquia',
 };
 
 /** "Melbourne, Austrália" a partir de "Melbourne, Australia"; país desconhecido → a cidade original. */

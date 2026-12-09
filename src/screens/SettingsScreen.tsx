@@ -173,7 +173,7 @@ export default function SettingsScreen() {
           <Text style={{ fontWeight: '600', color: INK }}>Matias Sports</Text>
         </Text>
         <Text style={ss.credits}>
-          Futebol de formação: zerozero.pt via Matias Foot. Benfica: fixtur.es. Fórmula 1: Jolpica-F1 (dados não oficiais). Mapa: © OpenStreetMap, OpenFreeMap, MapLibre. Os horários podem mudar; confirme sempre na fonte oficial.
+          Futebol de formação: zerozero.pt via Matias Foot. Benfica: fixtur.es. Fórmula 1: Jolpica-F1 (dados não oficiais) e f1calendar.com (sportstimes/f1) enquanto a época seguinte não chega à Jolpica. Mapa: © OpenStreetMap, OpenFreeMap, MapLibre. Os horários podem mudar; confirme sempre na fonte oficial.
         </Text>
       </Card>
 

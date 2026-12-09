@@ -55,6 +55,7 @@ const CIRCUIT_TZ: Record<string, string> = {
   monza: 'Europe/Rome',
   imola: 'Europe/Rome',
   baku: 'Asia/Baku',
+  istanbul: 'Europe/Istanbul',
   sepang: 'Asia/Kuala_Lumpur',
   marina_bay: 'Asia/Singapore',
   americas: 'America/Chicago',
@@ -161,6 +162,100 @@ export function raceToEvents(r: JRace, syncedAt: string, now: Date = new Date())
   return [gp, ...sessions];
 }
 
+// Plano B: o calendário aberto do f1calendar.com (sportstimes/f1, CORS aberto)
+// publica a época seguinte muito antes da Jolpica. As horas vêm em UTC, mas
+// com `tbc` são provisórias. Gera os mesmos ids (época-ronda-sessão), por isso
+// quando a Jolpica publicar a época os eventos são substituídos, sem duplicar.
+export const SPORTSTIMES_BASE = 'https://raw.githubusercontent.com/sportstimes/f1/main/_db/f1';
+export const SPORTSTIMES_NAME = 'f1calendar.com (sportstimes/f1)';
+
+export interface STRace {
+  name: string;
+  location: string;
+  latitude?: number;
+  longitude?: number;
+  round: number;
+  slug?: string;
+  tbc?: boolean;
+  sessions: Partial<Record<'fp1' | 'fp2' | 'fp3' | 'sprintQualifying' | 'sprint' | 'qualifying' | 'gp', string>>;
+}
+
+// Circuito pela `location` da sportstimes, com os nomes da Jolpica (assim a troca
+// de fonte não aparece como "local alterado"): id, circuito, localidade, país.
+const ST_CIRCUITS: Record<string, [string, string, string, string]> = {
+  Sakhir: ['bahrain', 'Bahrain International Circuit', 'Sakhir', 'Bahrain'],
+  Jeddah: ['jeddah', 'Jeddah Corniche Circuit', 'Jeddah', 'Saudi Arabia'],
+  Melbourne: ['albert_park', 'Albert Park Grand Prix Circuit', 'Melbourne', 'Australia'],
+  Suzuka: ['suzuka', 'Suzuka Circuit', 'Suzuka', 'Japan'],
+  Shanghai: ['shanghai', 'Shanghai International Circuit', 'Shanghai', 'China'],
+  Miami: ['miami', 'Miami International Autodrome', 'Miami', 'USA'],
+  Montreal: ['villeneuve', 'Circuit Gilles Villeneuve', 'Montreal', 'Canada'],
+  'Monte Carlo': ['monaco', 'Circuit de Monaco', 'Monte Carlo', 'Monaco'],
+  Portimao: ['portimao', 'Autódromo Internacional do Algarve', 'Portimão', 'Portugal'],
+  Silverstone: ['silverstone', 'Silverstone Circuit', 'Silverstone', 'UK'],
+  Spielberg: ['red_bull_ring', 'Red Bull Ring', 'Spielberg', 'Austria'],
+  'Spa-Francorchamps': ['spa', 'Circuit de Spa-Francorchamps', 'Spa', 'Belgium'],
+  Budapest: ['hungaroring', 'Hungaroring', 'Budapest', 'Hungary'],
+  Zandvoort: ['zandvoort', 'Circuit Park Zandvoort', 'Zandvoort', 'Netherlands'],
+  Monza: ['monza', 'Autodromo Nazionale di Monza', 'Monza', 'Italy'],
+  Barcelona: ['catalunya', 'Circuit de Barcelona-Catalunya', 'Barcelona', 'Spain'],
+  Madrid: ['madring', 'Madring', 'Madrid', 'Spain'],
+  Baku: ['baku', 'Baku City Circuit', 'Baku', 'Azerbaijan'],
+  Istanbul: ['istanbul', 'Istanbul Park', 'Istanbul', 'Turkey'],
+  Singapore: ['marina_bay', 'Marina Bay Street Circuit', 'Marina Bay', 'Singapore'],
+  Austin: ['americas', 'Circuit of the Americas', 'Austin', 'USA'],
+  'Mexico City': ['rodriguez', 'Autódromo Hermanos Rodríguez', 'Mexico City', 'Mexico'],
+  'Sao Paulo': ['interlagos', 'Autódromo José Carlos Pace', 'São Paulo', 'Brazil'],
+  'Las Vegas': ['vegas', 'Las Vegas Strip Street Circuit', 'Las Vegas', 'USA'],
+  Doha: ['losail', 'Lusail International Circuit', 'Lusail', 'Qatar'],
+  'Yas Marina': ['yas_marina', 'Yas Marina Circuit', 'Abu Dhabi', 'UAE'],
+};
+
+function stSession(iso?: string): JSession | undefined {
+  return iso ? { date: iso.slice(0, 10), time: iso.slice(11, 19) + 'Z' } : undefined;
+}
+
+/** Corrida da sportstimes → eventos iguais aos da Jolpica; com `tbc`, horas provisórias. */
+export function sportstimesToEvents(r: STRace, season: number, syncedAt: string, now: Date = new Date()): SportEvent[] {
+  const [circuitId, circuitName, locality, country] = ST_CIRCUITS[r.location] ?? [r.slug ?? r.location, r.location, r.location, r.name];
+  const gp = stSession(r.sessions.gp);
+  if (!gp) return [];
+  const race: JRace = {
+    season: String(season),
+    round: String(r.round),
+    url: 'https://f1calendar.com/',
+    raceName: `${r.name} Grand Prix`,
+    Circuit: { circuitId, circuitName, Location: { lat: String(r.latitude ?? NaN), long: String(r.longitude ?? NaN), locality, country } },
+    date: gp.date,
+    time: gp.time,
+    FirstPractice: stSession(r.sessions.fp1),
+    SecondPractice: stSession(r.sessions.fp2),
+    ThirdPractice: stSession(r.sessions.fp3),
+    SprintQualifying: stSession(r.sessions.sprintQualifying),
+    Sprint: stSession(r.sessions.sprint),
+    Qualifying: stSession(r.sessions.qualifying),
+  };
+  return raceToEvents(race, syncedAt, now).map((e) => ({
+    ...e,
+    sourceName: SPORTSTIMES_NAME,
+    status: r.tbc && e.status === 'scheduled' ? 'provisional' : e.status,
+  }));
+}
+
+async function jolpicaRaces(season: number, signal?: AbortSignal): Promise<JRace[]> {
+  const res = await fetch(`${JOLPICA_BASE}/${season}/races/?limit=100`, { signal });
+  if (!res.ok) throw new Error(`Jolpica HTTP ${res.status}`);
+  const json = await res.json();
+  return json?.MRData?.RaceTable?.Races ?? [];
+}
+
+async function sportstimesRaces(season: number, signal?: AbortSignal): Promise<STRace[]> {
+  const res = await fetch(`${SPORTSTIMES_BASE}/${season}.json`, { signal });
+  if (!res.ok) throw new Error(`sportstimes HTTP ${res.status}`);
+  const json = await res.json();
+  return json?.races ?? [];
+}
+
 export async function fetchF1(signal?: AbortSignal, now: Date = new Date()): Promise<{ events: SportEvent[] }> {
   const year = now.getUTCFullYear();
   // No último trimestre já interessa o calendário seguinte (quando publicado).
@@ -168,14 +263,25 @@ export async function fetchF1(signal?: AbortSignal, now: Date = new Date()): Pro
   const syncedAt = now.toISOString();
   const events: SportEvent[] = [];
   for (const season of seasons) {
-    const res = await fetch(`${JOLPICA_BASE}/${season}/races/?limit=100`, { signal });
-    if (!res.ok) {
-      if (season === year) throw new Error(`Jolpica HTTP ${res.status}`);
+    let races: JRace[] = [];
+    let jolpicaError: unknown;
+    try {
+      races = await jolpicaRaces(season, signal);
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      jolpicaError = e;
+    }
+    // A Jolpica tem prioridade; só sem dados é que se usa a sportstimes.
+    if (races.length) {
+      for (const r of races) events.push(...raceToEvents(r, syncedAt, now));
       continue;
     }
-    const json = await res.json();
-    const races: JRace[] = json?.MRData?.RaceTable?.Races ?? [];
-    for (const r of races) events.push(...raceToEvents(r, syncedAt, now));
+    try {
+      for (const r of await sportstimesRaces(season, signal)) events.push(...sportstimesToEvents(r, season, syncedAt, now));
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      if (season === year && jolpicaError) throw jolpicaError;
+    }
   }
   return { events };
 }
